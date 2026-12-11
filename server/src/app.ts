@@ -2,6 +2,8 @@ import cors from 'cors';
 import express from 'express';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { adminRoutes } from './routes/adminRoutes';
+import { authRoutes } from './routes/authRoutes';
 import { publicRoutes } from './routes/publicRoutes';
 
 /**
@@ -19,6 +21,8 @@ export function createApp() {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api/auth', authRoutes);
+  app.use('/api/admin', adminRoutes);
   app.use('/api', publicRoutes);
 
   // These two must come last: first "no route matched", then "something failed".
