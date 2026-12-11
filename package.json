@@ -15,5 +15,9 @@
     "seed": "npm run seed -w server",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.2"
   }
 }
