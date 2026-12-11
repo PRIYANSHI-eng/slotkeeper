@@ -24,6 +24,18 @@ async function book(time: string, customerPhone = '9876543210') {
   return response.body.appointment as { id: string; bookingCode: string };
 }
 
+/** Saves an appointment that started an hour ago, straight into the database. */
+async function createStartedAppointment() {
+  const appointment = await Appointment.create({
+    startTime: new Date(Date.now() - 60 * 60 * 1000),
+    endTime: new Date(Date.now() - 30 * 60 * 1000),
+    customerName: 'Earlier Today',
+    customerPhone: '9876543210',
+    bookingCode: 'STARTED2',
+  });
+  return appointment._id.toString();
+}
+
 /** Adds the owner's token to a request. */
 const asOwner = (test: request.Test) => test.set('Authorization', `Bearer ${token}`);
 
@@ -149,8 +161,8 @@ describe('GET /api/admin/appointments', () => {
 });
 
 describe('PATCH /api/admin/appointments/:id', () => {
-  it('marks a booked appointment as completed', async () => {
-    const { id } = await book('10:00');
+  it('marks an appointment that has started as completed', async () => {
+    const id = await createStartedAppointment();
 
     const response = await asOwner(request(app).patch(`/api/admin/appointments/${id}`)).send({
       status: 'completed',
@@ -161,8 +173,20 @@ describe('PATCH /api/admin/appointments/:id', () => {
     expect((await Appointment.findById(id))?.status).toBe('completed');
   });
 
-  it('does not allow a second status change', async () => {
+  it('refuses to complete an appointment that has not started yet', async () => {
     const { id } = await book('10:00');
+
+    const response = await asOwner(request(app).patch(`/api/admin/appointments/${id}`)).send({
+      status: 'completed',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('NOT_STARTED_YET');
+    expect((await Appointment.findById(id))?.status).toBe('booked');
+  });
+
+  it('does not allow a second status change', async () => {
+    const id = await createStartedAppointment();
     await asOwner(request(app).patch(`/api/admin/appointments/${id}`)).send({
       status: 'completed',
     });
@@ -198,11 +222,11 @@ describe('PATCH /api/admin/appointments/:id', () => {
 
   it('answers 400 for a malformed id and 404 for an id that does not exist', async () => {
     const malformed = await asOwner(request(app).patch('/api/admin/appointments/123')).send({
-      status: 'completed',
+      status: 'cancelled',
     });
     const missing = await asOwner(
       request(app).patch('/api/admin/appointments/64b7f0f0f0f0f0f0f0f0f0f0'),
-    ).send({ status: 'completed' });
+    ).send({ status: 'cancelled' });
 
     expect(malformed.status).toBe(400);
     expect(missing.status).toBe(404);

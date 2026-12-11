@@ -180,11 +180,15 @@ export async function listAppointments(
 
 /**
  * The owner marks a booking completed or cancelled.
- * Only a "booked" appointment can change; completed and cancelled are final.
+ *
+ * Rules:
+ *   - only a "booked" appointment can change; completed and cancelled are final
+ *   - an appointment cannot be completed before it has started
  */
 export async function updateAppointmentStatus(
   id: string,
   status: Extract<AppointmentStatus, 'completed' | 'cancelled'>,
+  now = new Date(),
 ): Promise<AppointmentDocument> {
   const appointment = await Appointment.findById(id);
 
@@ -195,6 +199,12 @@ export async function updateAppointmentStatus(
     throw AppError.conflict(
       'INVALID_STATUS_CHANGE',
       `This appointment is already ${appointment.status} and cannot be changed.`,
+    );
+  }
+  if (status === 'completed' && appointment.startTime > now) {
+    throw AppError.conflict(
+      'NOT_STARTED_YET',
+      'This appointment has not started yet, so it cannot be marked completed.',
     );
   }
 

@@ -17,6 +17,9 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
+/** An appointment can only be marked completed once it has started. */
+const hasStarted = (appointment: Appointment) => new Date(appointment.startTime) <= new Date();
+
 /** The owner's list of appointments, with filters and status actions. */
 export function DashboardPage() {
   const { token, logout } = useAuth();
@@ -206,14 +209,16 @@ export function DashboardPage() {
                     <td className="row-actions">
                       {appointment.status === 'booked' && (
                         <>
-                          <button
-                            type="button"
-                            className="button small"
-                            disabled={busyId === appointment.id}
-                            onClick={() => void handleStatusChange(appointment, 'completed')}
-                          >
-                            Complete
-                          </button>
+                          {hasStarted(appointment) && (
+                            <button
+                              type="button"
+                              className="button small"
+                              disabled={busyId === appointment.id}
+                              onClick={() => void handleStatusChange(appointment, 'completed')}
+                            >
+                              Complete
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="button small danger"

@@ -7,6 +7,8 @@ import { bookAppointment, getSlotsForDate } from '../services/appointmentService
 import { hashPassword } from '../services/authService';
 import { getSettings } from '../services/settingsService';
 import { getBookableDates } from '../services/slots';
+import { toBusinessDate } from '../services/time';
+import { generateBookingCode } from '../utils/bookingCode';
 
 /**
  * Prepares a new database:
@@ -39,6 +41,27 @@ async function seedAdmin() {
   console.log(`Owner account ready: ${ADMIN_EMAIL}`);
 }
 
+/**
+ * Adds up to two appointments for slots that have already started today, so the
+ * dashboard has something the owner can mark as completed.
+ * They are inserted directly, because the booking rules refuse past slots.
+ */
+async function seedStartedAppointments(now: Date) {
+  const { slots } = await getSlotsForDate(toBusinessDate(now), now);
+  const startedSlots = slots.filter((slot) => slot.startTime <= now).slice(-2);
+
+  for (const [index, slot] of startedSlots.entries()) {
+    await Appointment.create({
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      customerName: index === 0 ? 'Divya Menon' : 'Karan Singh',
+      customerPhone: index === 0 ? '9811122233' : '9822233344',
+      bookingCode: generateBookingCode(),
+    });
+  }
+  console.log(`Added ${startedSlots.length} appointments that have already started today.`);
+}
+
 /** Books the first free slots of the next open day, through the normal booking rules. */
 async function seedSampleAppointments() {
   if ((await Appointment.countDocuments()) > 0) {
@@ -48,6 +71,7 @@ async function seedSampleAppointments() {
 
   const now = new Date();
   const settings = await getSettings();
+  await seedStartedAppointments(now);
   const openDates = getBookableDates(settings, now).filter((entry) => entry.isOpen);
 
   for (const { date } of openDates) {
