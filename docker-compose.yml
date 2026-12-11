@@ -1,0 +1,19 @@
+# Starts a local MongoDB for development.
+#   docker compose up -d      -> start
+#   docker compose down       -> stop (data is kept in the "mongo-data" volume)
+#
+# If port 27017 is already used on your machine, set MONGO_PORT, e.g.
+#   MONGO_PORT=27018 docker compose up -d
+# and use the same port in server/.env (MONGODB_URI).
+services:
+  mongo:
+    image: mongo:7
+    container_name: slotkeeper-mongo
+    restart: unless-stopped
+    ports:
+      - '${MONGO_PORT:-27017}:27017'
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
