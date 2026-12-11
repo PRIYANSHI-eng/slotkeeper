@@ -4,9 +4,12 @@ import { Settings, type DayHours, type SettingsDoc } from '../models/Settings';
 export const DEFAULT_SETTINGS = {
   businessName: 'SlotKeeper Clinic',
   slotMinutes: 30,
-  weeklyHours: [0, 1, 2, 3, 4, 5, 6].map(
-    (day): DayHours => ({ day, isOpen: day !== 0, openTime: '09:00', closeTime: '17:00' }),
-  ),
+  weeklyHours: [0, 1, 2, 3, 4, 5, 6].map((day): DayHours => ({
+    day,
+    isOpen: day !== 0,
+    openTime: '09:00',
+    closeTime: '17:00',
+  })),
   holidays: [] as string[],
 };
 

@@ -14,6 +14,4 @@ export const phoneSchema = z
   .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number.');
 
 /** A MongoDB id is 24 hexadecimal characters. */
-export const objectIdSchema = z
-  .string()
-  .regex(/^[a-f\d]{24}$/i, 'This is not a valid id.');
+export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'This is not a valid id.');
