@@ -103,12 +103,23 @@ export function generateDaySlots(input: {
   return slots;
 }
 
-/** The list of dates shown on the booking page, with open/closed for each. */
+/**
+ * The list of dates shown on the booking page.
+ *
+ * A date counts as open only if it still has a slot that has not started.
+ * So late in the evening "today" is shown as closed, instead of being
+ * offered and then showing an empty list of times.
+ * (Whether a slot is already booked is not checked here - only the timetable.)
+ */
 export function getBookableDates(rules: ScheduleRules, now: Date): BookableDate[] {
   const today = toBusinessDate(now);
 
   return Array.from({ length: BOOKING_WINDOW_DAYS }, (_, index) => {
     const date = addDays(today, index);
-    return { date, weekday: getWeekday(date), isOpen: getClosedReason(date, rules) === null };
+    const hasUpcomingSlot = generateDaySlots({ date, rules, booked: [], now }).some(
+      (slot) => slot.available,
+    );
+
+    return { date, weekday: getWeekday(date), isOpen: hasUpcomingSlot };
   });
 }

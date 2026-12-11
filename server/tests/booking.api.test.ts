@@ -49,6 +49,8 @@ describe('GET /api/business', () => {
     expect(response.body.slotMinutes).toBe(30);
     expect(response.body.bookableDates).toHaveLength(14);
     expect(response.body.bookableDates[0].date).toBe(toBusinessDate(new Date()));
+    // Tomorrow is open all day in the test settings.
+    expect(response.body.bookableDates[1]).toMatchObject({ date: tomorrow(), isOpen: true });
   });
 });
 

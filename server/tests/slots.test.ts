@@ -154,4 +154,14 @@ describe('getBookableDates', () => {
     expect(dates.find((entry) => entry.date === '2026-12-20')?.isOpen).toBe(false);
     expect(dates.find((entry) => entry.date === '2026-12-25')?.isOpen).toBe(false);
   });
+
+  it('shows today as closed once the last slot of the day has started', () => {
+    // 22:00 IST on Monday - the business closed at 11:00.
+    const lateEvening = new Date('2026-12-14T16:30:00.000Z');
+
+    const dates = getBookableDates(rules, lateEvening);
+
+    expect(dates[0]).toEqual({ date: '2026-12-14', weekday: 1, isOpen: false });
+    expect(dates[1].isOpen).toBe(true);
+  });
 });

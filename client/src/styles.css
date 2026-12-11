@@ -352,18 +352,16 @@ textarea[aria-invalid='true'] {
 
 /* ---------- Booking page ---------- */
 .date-picker {
-  display: flex;
+  display: grid;
+  /* Seven columns, so the two weeks line up like a calendar. */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.5rem;
-  padding: 0.25rem 0.25rem 0.5rem;
-  overflow-x: auto;
 }
 
 .date-chip {
   display: grid;
-  flex: 0 0 auto;
   justify-items: center;
-  min-width: 4.4rem;
-  padding: 0.5rem 0.6rem;
+  padding: 0.5rem 0.2rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -624,6 +622,19 @@ tbody tr:last-child td {
 }
 
 @media (max-width: 560px) {
+  .date-picker {
+    gap: 0.25rem;
+  }
+
+  .date-chip-weekday,
+  .date-chip-month {
+    font-size: 0.7rem;
+  }
+
+  .date-chip-day {
+    font-size: 1.05rem;
+  }
+
   .summary div {
     grid-template-columns: 1fr;
     gap: 0;

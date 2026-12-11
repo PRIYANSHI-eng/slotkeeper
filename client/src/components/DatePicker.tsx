@@ -7,7 +7,7 @@ interface DatePickerProps {
   onSelect: (date: string) => void;
 }
 
-/** A row of date buttons. Days the business is closed cannot be picked. */
+/** Two weeks of date buttons. Days with nothing left to book cannot be picked. */
 export function DatePicker({ dates, selectedDate, onSelect }: DatePickerProps) {
   return (
     <div className="date-picker" role="group" aria-label="Choose a date">
@@ -22,6 +22,7 @@ export function DatePicker({ dates, selectedDate, onSelect }: DatePickerProps) {
             className={`date-chip${isSelected ? ' selected' : ''}`}
             disabled={!isOpen}
             aria-pressed={isSelected}
+            aria-label={`${weekday} ${day} ${month}${isOpen ? '' : ' (closed)'}`}
             onClick={() => onSelect(date)}
           >
             <span className="date-chip-weekday">{weekday}</span>
