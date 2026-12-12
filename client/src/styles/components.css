@@ -447,11 +447,11 @@ textarea[aria-invalid='true'] {
 }
 
 .ticket-time {
-  font-size: 1.7rem;
+  font-size: 1.3rem;
   font-weight: 700;
   font-stretch: var(--wide);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.25;
 }
 
 .ticket-details {

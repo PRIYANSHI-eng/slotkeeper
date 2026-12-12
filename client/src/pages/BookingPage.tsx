@@ -45,7 +45,7 @@ export function BookingPage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [day, setDay] = useState<DaySlots | null>(null);
   const [selectedStartTime, setSelectedStartTime] = useState<string | null>(null);
-  // The time under the mouse on the dial. Shown as a preview, not a choice.
+  // The time under the mouse on the dial. It is named on the stage, but it is not a choice.
   const [hoveredStartTime, setHoveredStartTime] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -180,9 +180,15 @@ export function BookingPage() {
     return error ? <Alert kind="error">{error}</Alert> : <p className="muted">Loading…</p>;
   }
 
-  const shownStartTime = (confirmed ? null : hoveredStartTime) ?? selectedStartTime;
   // "11:30 am" -> "11:30" in large type and "am" in small type.
-  const [clock, period] = shownStartTime ? formatTime(shownStartTime).split(/\s/) : [];
+  const [clock, period] = selectedStartTime ? formatTime(selectedStartTime).split(/\s/) : [];
+
+  // The small line under the big time. While the mouse is on a peg it names that peg's time.
+  let stageNote = describeAvailability(day);
+  if (confirmed) stageNote = `${business.slotMinutes}-minute visit`;
+  else if (hoveredStartTime && hoveredStartTime !== selectedStartTime) {
+    stageNote = `${formatTime(hoveredStartTime)} is free`;
+  }
 
   const stage = (
     <section className="stage">
@@ -213,9 +219,7 @@ export function BookingPage() {
             'Pick a time'
           )}
         </p>
-        <p className="stage-note">
-          {confirmed ? `${business.slotMinutes}-minute visit` : describeAvailability(day)}
-        </p>
+        <p className="stage-note">{stageNote}</p>
       </div>
     </section>
   );
