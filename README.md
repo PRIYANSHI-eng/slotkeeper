@@ -43,16 +43,28 @@ same moment.
 **For customers (no account needed)**
 
 - See the next 14 days; closed days and holidays cannot be picked.
-- See every slot of a day; taken and past slots are shown but disabled.
-- Book with name and mobile number, and get an 8-character booking code.
-- Find a booking again with booking code + mobile number, and cancel it.
+- See every slot of a day, grouped into morning, afternoon and evening; taken and past slots
+  are shown but disabled.
+- Book with name and mobile number, and get an 8-character booking code on a ticket with a
+  "Copy code" button and an "Add to Google Calendar" link.
+- Find a booking again with booking code + mobile number, and cancel it (after confirming).
+- Optional "remember my name and number on this device", so the next booking is faster.
 - Clear messages when something is wrong, including "that slot was just taken".
 
 **For the owner (login required)**
 
-- Dashboard of appointments: everything upcoming, or one date; filter by status.
-- Mark an appointment completed (only after it has started) or cancel it.
-- Settings: business name, slot length, opening hours for each weekday, holidays.
+- Dashboard of appointments grouped by day: everything upcoming, or one date; filter by
+  status; search by name, phone number or booking code.
+- Mark an appointment completed (only after it has started) or cancel it (after confirming).
+- Settings: business name, slot length, opening hours for each weekday, holidays. The number
+  of slots per day updates while typing, and the page shows when there are unsaved changes.
+
+**Design**
+
+- Light and dark theme. It follows the device setting first; the choice is then remembered.
+- Works from phone to desktop. On phones the navigation becomes a tab bar at the bottom.
+- Usable with a keyboard and a screen reader: real buttons and labels, visible focus rings,
+  errors announced, and no animation for people who ask their device for reduced motion.
 
 **Rules the server enforces**
 
@@ -68,6 +80,7 @@ same moment.
 | Part       | Technology                                                         |
 | ---------- | ------------------------------------------------------------------ |
 | Frontend   | React 19, TypeScript, React Router, Vite, plain CSS                |
+| Design     | CSS variables (design tokens), `lucide-react` icons, bundled fonts |
 | Backend    | Node.js 22, Express 5, TypeScript                                  |
 | Database   | MongoDB with Mongoose                                              |
 | Validation | Zod (server), small hand-written checks (browser)                  |
@@ -246,7 +259,7 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**94 automated tests: 71 server, 23 client.**
+**118 automated tests: 71 server, 47 client.**
 
 | File                               | Kind      | What it checks                                                                                                  |
 | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -254,14 +267,17 @@ to run on a database whose name does not end in `_test`).
 | `server/tests/slots.test.ts`       | unit      | slot generation, closed days, holidays, overlaps, past slots, booking window                                    |
 | `server/tests/booking.api.test.ts` | API + DB  | slots, booking, validation, **5 simultaneous bookings -> exactly 1 succeeds**, lookup, cancel, slot freed again |
 | `server/tests/admin.api.test.ts`   | API + DB  | login, token required, list and filters, status rules, settings validation                                      |
-| `client/src/utils/*.test.ts`       | unit      | form validation, date formatting in IST                                                                         |
+| `client/src/utils/*.test.ts`       | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details     |
 | `client/src/components/*.test.tsx` | component | `SlotGrid` and `BookingForm` behave correctly when used like a person would                                     |
 
-**Manual / browser testing.** I also walked through every workflow in a real browser against
-the running app (25 checks): booking, form validation, the "slot just taken" case with two
-competing bookings, lookup and cancel, owner login and logout, dashboard actions and filters,
-settings validation and saving, the not-found page, and the mobile layout. The screenshots
-below come from that run.
+**Browser testing.** Every workflow was also walked through in a real browser (headless
+Chrome driven by a script) against the running app, 32 checks in total: booking, form
+validation, the "slot just taken" case with two competing bookings, the calendar link (it must
+not contain personal details), lookup and cancel with the confirmation dialog, owner login and
+logout, dashboard actions, search and filters, dark theme, settings validation and saving, the
+not-found page, and the phone layout with its bottom tab bar. The screenshots below come from
+that run, which used its own throwaway database with sample data only. The script is not part
+of this repository.
 
 **Does the concurrency test really prove anything?** I checked by temporarily removing the
 unique index and running it again: 3 of the 5 simultaneous requests then succeeded for the same
@@ -269,7 +285,8 @@ slot and the test failed. With the index back, exactly 1 succeeds. So the test f
 protection is missing, which is what a useful test should do.
 
 **Not tested automatically:** the page components (`BookingPage`, `DashboardPage`,
-`SettingsPage`) have no automated tests; they were checked in the browser only. The GitHub
+`SettingsPage`), the confirmation dialog and the theme switch have no automated tests in this
+repository; they were checked in the browser only. Screen readers were not tested by hand. The GitHub
 Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of writing.
 
 ## Screenshots
@@ -286,7 +303,13 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 | --------------------------------------------- | ------------------------------------------------------------------- |
 | ![Settings](docs/screenshots/07-settings.png) | ![Settings validation](docs/screenshots/06-settings-validation.png) |
 
-<img src="docs/screenshots/08-mobile.png" alt="Mobile layout" width="320" />
+| Owner login                                         | Dark theme: dashboard                                     |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| ![Owner login](docs/screenshots/09-owner-login.png) | ![Dark dashboard](docs/screenshots/10-dark-dashboard.png) |
+
+![Dark theme: booking page](docs/screenshots/11-dark-booking.png)
+
+<img src="docs/screenshots/08-mobile.png" alt="Phone layout: booking" width="300" /> <img src="docs/screenshots/12-mobile-confirmed.png" alt="Phone layout: booking confirmed" width="300" />
 
 ## Validation and error handling
 
@@ -318,6 +341,12 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
    The tests passed, but `tsc` failed. Fix: typed it as `AppointmentStatus`, and type-checking
    now covers the `tests/` folder too.
 
+5. **Phone tab bar stuck to the header.** On phones the navigation should sit at the bottom
+   of the screen (`position: fixed`), but it appeared at the top. Root cause: the header had
+   `backdrop-filter` (the blur), and an element with `backdrop-filter` becomes the reference
+   box for fixed elements inside it. Fix: no blur on the header at phone widths. The browser
+   run now checks that the bar really is at the bottom.
+
 ## Decisions and trade-offs
 
 - **Double booking is prevented by the database, not by an `if`.** "Check if the slot is free,
@@ -340,6 +369,19 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
   an 880 MB binary, so the tests use a separate `slotkeeper_test` database instead.
 - **Plain CSS and `fetch`.** The UI is small, so a CSS framework, a state library or a data
   fetching library would add more to explain than they save.
+- **Design tokens as CSS variables.** Every colour, font, radius and shadow is a variable in
+  `client/src/styles/tokens.css`. The dark theme is a second set of values for the same names,
+  switched by one attribute on `<html>`, so no component contains theme logic.
+- **Two small UI dependencies only.** `lucide-react` for icons and `@fontsource` for the two
+  fonts. The fonts are bundled with the app, so no visitor data goes to a font server.
+- **Dashboard search and status filter run in the browser.** The list is loaded once per view,
+  so the totals at the top always describe the whole view and typing in the search box needs
+  no request. The cost: it only works because the list is capped (see limitations).
+- **Out-of-date answers are ignored.** If a customer clicks two dates quickly, the slots of
+  the first date can arrive last. The booking page remembers which date it asked for most
+  recently and drops any other answer.
+- **Remembering customer details is opt-in and local.** Name and number are stored in the
+  browser's `localStorage` only when the box is ticked, and removed when it is not.
 
 ## Known limitations
 
@@ -349,10 +391,13 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 - If the owner changes the slot length, existing bookings keep their old times. New slots that
   overlap them are blocked, but the grid for that day can look uneven.
 - No email or SMS: the customer must save the booking code shown on screen.
+- The calendar link is for Google Calendar only (no `.ics` file for other calendars).
+- "Remember my details" keeps the name and number unencrypted in that browser.
 - No rate limiting on login or booking, and no limit on bookings per phone number.
 - The owner's token is kept in `localStorage` (simple, but readable by any script on the page)
   and cannot be revoked before it expires (8 hours).
-- The dashboard list is capped at 200 appointments and has no pagination.
+- The dashboard list is capped at 200 appointments and has no pagination; search and the
+  status filter only look at what was loaded.
 - The owner account is created by the seed script; there is no "change password" screen.
 
 ## What I would improve next
