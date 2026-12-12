@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Appointment, Slot } from '../api/types';
-import { toDialSlots, toScheduleDialSlots } from './dial';
+import { toDialSlots, toPreviewDialSlots, toScheduleDialSlots } from './dial';
 import { minuteOfBusinessDay } from './format';
 
 // 09:00 IST (free) and 09:30 IST (taken)
@@ -70,5 +70,24 @@ describe('toScheduleDialSlots', () => {
     const states = toScheduleDialSlots(slots, [cancelled], null).map((slot) => slot.state);
 
     expect(states).toEqual(['taken', 'taken']);
+  });
+});
+
+describe('toPreviewDialSlots', () => {
+  it('makes one standing peg per slot, starting at opening time', () => {
+    expect(toPreviewDialSlots('09:00', '10:30', 30)).toEqual([
+      { id: '540', minuteOfDay: 540, state: 'free' },
+      { id: '570', minuteOfDay: 570, state: 'free' },
+      { id: '600', minuteOfDay: 600, state: 'free' },
+    ]);
+  });
+
+  it('leaves out a last slot that would end after closing time', () => {
+    expect(toPreviewDialSlots('09:00', '10:00', 45)).toHaveLength(1);
+  });
+
+  it('makes no pegs for times that make no sense', () => {
+    expect(toPreviewDialSlots('17:00', '09:00', 30)).toEqual([]);
+    expect(toPreviewDialSlots('', '17:00', 30)).toEqual([]);
   });
 });

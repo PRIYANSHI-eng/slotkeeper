@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Appointment } from '../api/types';
-import { filterAppointments, findNextVisit, groupByDay } from './appointments';
+import { countByStatus, filterAppointments, findNextVisit, groupByDay } from './appointments';
 
 /** Builds an appointment with sensible defaults, so each test only states what matters. */
 function makeAppointment(changes: Partial<Appointment>): Appointment {
@@ -113,5 +113,22 @@ describe('findNextVisit', () => {
     const now = new Date('2026-12-14T06:00:00.000Z');
 
     expect(findNextVisit([nine, ten, eleven], now)).toBeNull();
+  });
+});
+
+describe('countByStatus', () => {
+  it('counts the whole list and each status', () => {
+    const done = makeAppointment({ id: 'c', status: 'completed' });
+
+    expect(countByStatus([asha, rohan, done, asha])).toEqual({
+      all: 4,
+      booked: 2,
+      completed: 1,
+      cancelled: 1,
+    });
+  });
+
+  it('gives zeros for an empty list', () => {
+    expect(countByStatus([])).toEqual({ all: 0, booked: 0, completed: 0, cancelled: 0 });
   });
 });

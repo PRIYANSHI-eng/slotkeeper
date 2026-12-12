@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildGoogleCalendarUrl } from './calendar';
-import { formatDayHeading, getDayPart, relativeDayLabel, toBusinessDate } from './format';
+import {
+  formatClockTime,
+  formatCountdown,
+  formatDayHeading,
+  getDayPart,
+  relativeDayLabel,
+  toBusinessDate,
+} from './format';
 import { clearSavedCustomer, loadSavedCustomer, saveCustomer } from './savedCustomer';
-import { countSlots } from './schedule';
+import { countSlots, openShare } from './schedule';
 
 describe('getDayPart', () => {
   it('groups by the hour in India time, not UTC', () => {
@@ -93,5 +100,38 @@ describe('saved customer details', () => {
 
     localStorage.setItem('slotkeeper.customer', JSON.stringify({ customerName: 42 }));
     expect(loadSavedCustomer()).toBeNull();
+  });
+});
+
+describe('formatClockTime', () => {
+  it('writes a 24-hour time the way the rest of the app shows times', () => {
+    expect(formatClockTime('09:00')).toBe('9:00 am');
+    expect(formatClockTime('17:30')).toBe('5:30 pm');
+    expect(formatClockTime('00:05')).toBe('12:05 am');
+    expect(formatClockTime('12:00')).toBe('12:00 pm');
+  });
+});
+
+describe('formatCountdown', () => {
+  it('uses minutes below an hour, then hours and minutes', () => {
+    expect(formatCountdown(5)).toBe('in 5 min');
+    expect(formatCountdown(60)).toBe('in 1 h');
+    expect(formatCountdown(99)).toBe('in 1 h 39 min');
+  });
+
+  it('says "now" when the time has come', () => {
+    expect(formatCountdown(0)).toBe('now');
+    expect(formatCountdown(-3)).toBe('now');
+  });
+});
+
+describe('openShare', () => {
+  it('gives the start and the length as parts of a whole day', () => {
+    expect(openShare('06:00', '18:00')).toEqual({ start: 0.25, length: 0.5 });
+  });
+
+  it('has no length when the times are missing or the wrong way round', () => {
+    expect(openShare('17:00', '09:00').length).toBe(0);
+    expect(openShare('', '09:00')).toEqual({ start: 0, length: 0 });
   });
 });

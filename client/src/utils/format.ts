@@ -131,3 +131,22 @@ export function relativeDayLabel(date: string, today: string): string | null {
   if (daysApart === -1) return 'Yesterday';
   return null;
 }
+
+/** "09:00" -> "9:00 am", "17:30" -> "5:30 pm". For the opening hours, which are plain clock times. */
+export function formatClockTime(time: string): string {
+  const [hours, minutes] = time.split(':').map(Number);
+  const period = hours < 12 ? 'am' : 'pm';
+
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${period}`;
+}
+
+/** How long until something starts: 5 -> "in 5 min", 60 -> "in 1 h", 99 -> "in 1 h 39 min". */
+export function formatCountdown(minutes: number): string {
+  if (minutes <= 0) return 'now';
+
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+
+  if (hours === 0) return `in ${rest} min`;
+  return rest === 0 ? `in ${hours} h` : `in ${hours} h ${rest} min`;
+}

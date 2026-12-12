@@ -64,3 +64,13 @@ export function findNextVisit(appointments: Appointment[], now: Date): Appointme
     ) ?? null
   );
 }
+
+/** How many appointments there are in total and with each status. Shown on the filter tabs. */
+export function countByStatus(
+  appointments: Appointment[],
+): Record<AppointmentStatus | 'all', number> {
+  const counts = { all: appointments.length, booked: 0, completed: 0, cancelled: 0 };
+  for (const appointment of appointments) counts[appointment.status] += 1;
+
+  return counts;
+}

@@ -1,6 +1,7 @@
 import type { Appointment, Slot } from '../api/types';
 import type { DialSlot } from '../three/dialMath';
 import { minuteOfBusinessDay } from './format';
+import { countSlots, toMinutes } from './schedule';
 
 /** Turns the API's slots into what the 3D dial draws: a position in the day and a state. */
 export function toDialSlots(slots: Slot[], selectedStartTime: string | null): DialSlot[] {
@@ -39,4 +40,25 @@ export function toScheduleDialSlots(
 
     return { id: slot.startTime, minuteOfDay: minuteOfBusinessDay(slot.startTime), state };
   });
+}
+
+/**
+ * The dial in Settings: a standing peg for every slot the chosen hours would
+ * give. Nothing is loaded for it; it is worked out from what is typed in the form.
+ */
+export function toPreviewDialSlots(
+  openTime: string,
+  closeTime: string,
+  slotMinutes: number,
+): DialSlot[] {
+  // countSlots returns 0 for times that make no sense, so toMinutes is only used on good input.
+  const count = countSlots(openTime, closeTime, slotMinutes);
+  const slots: DialSlot[] = [];
+
+  for (let index = 0; index < count; index += 1) {
+    const minuteOfDay = toMinutes(openTime) + index * slotMinutes;
+    slots.push({ id: String(minuteOfDay), minuteOfDay, state: 'free' });
+  }
+
+  return slots;
 }
