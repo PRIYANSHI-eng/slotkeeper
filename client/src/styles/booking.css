@@ -302,22 +302,250 @@
   height: 2.9rem;
 }
 
-/* ---------- Confirmation ---------- */
-.confirmation {
+/* ---------- Confirmation: one card that opens ---------- */
+.pass {
+  max-width: 58rem;
+  margin: 1rem auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  /* Lets the type inside be sized from the card's own width (the cqi unit below). */
+  container-type: inline-size;
+}
+
+/* The face: when the visit is. Text on the left, the dial on the right. */
+.pass-face {
   display: grid;
-  align-content: start;
-  gap: 1.1rem;
-  padding: 1.75rem 0;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'headline dial'
+    'when dial';
+  min-height: 25rem;
+  background: var(--stage);
+  color: var(--on-stage);
 }
 
-.confirmation h2 {
-  font-size: 1.25rem;
+.pass-headline {
+  grid-area: headline;
+  padding: 2.25rem 0 0 2.5rem;
+}
+
+.pass-headline h1 {
+  margin-top: 0.2rem;
+  /* Sized from the card's width so the two words stay on one line. */
+  font-size: clamp(1.5rem, 4cqi, 2.25rem);
+  white-space: nowrap;
+  /* It receives focus from the code so screen readers announce it; it is not a control. */
+  outline: none;
+}
+
+.pass-face .dial {
+  grid-area: dial;
+}
+
+.pass-when {
+  grid-area: when;
+  align-self: end;
+  padding: 0 0 2.25rem 2.5rem;
+}
+
+.pass-business,
+.pass-date,
+.pass-length {
+  font-weight: 550;
+  color: var(--stage-muted);
+}
+
+.pass-time {
+  font-size: clamp(3rem, 10cqi, 5.75rem);
+  font-weight: 750;
   font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
-.confirmation .lead {
-  max-width: 32rem;
+.pass-time small {
+  font-size: 0.36em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.pass-length {
+  margin-top: 0.35rem;
+}
+
+/*
+ * The lower part opens after the face has appeared. A grid row can be
+ * animated from 0fr (no height) to 1fr (its full height), which a plain
+ * "height: auto" cannot.
+ */
+.pass-fold {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: pass-open 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards;
+}
+
+@keyframes pass-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+/* Two half-round notches where the card "tears", like an appointment slip. */
+.pass-fold::before,
+.pass-fold::after {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  z-index: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.pass-fold::before {
+  left: -0.75rem;
+}
+
+.pass-fold::after {
+  right: -0.75rem;
+}
+
+.pass-body {
+  min-height: 0;
+  overflow: hidden;
+  border-top: 2px dashed var(--stage);
+}
+
+.pass-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'details code'
+    'help code';
+  gap: 1.25rem 2.5rem;
+  padding: 2rem 2.5rem;
+}
+
+/* Small grey label above, the value below it in stronger type. */
+.pass-details {
+  grid-area: details;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+}
+
+.pass-details dt {
+  font-size: 0.875rem;
   color: var(--text-muted);
+}
+
+.pass-details dd {
+  font-size: 1.125rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.pass-help {
+  grid-area: help;
+  align-self: end;
+  max-width: 26rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+/* Yellow means "yours" everywhere in the app: here, the code only you have. */
+.pass-code {
+  grid-area: code;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.4rem;
+  min-width: 16rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.pass-code-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1.25rem 2.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* "Book another" is the least likely next step, so it sits apart at the far end. */
+.pass-actions .ghost {
+  margin-left: auto;
+}
+
+/* Narrow screens: everything in one column, the dial between the heading and the time. */
+@media (max-width: 760px) {
+  .pass {
+    margin-top: 0;
+  }
+
+  .pass-face {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'headline'
+      'dial'
+      'when';
+    grid-template-rows: auto 14rem auto;
+    min-height: 0;
+  }
+
+  .pass-headline {
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  /* On the narrowest phones the heading may need two lines. */
+  .pass-headline h1 {
+    white-space: normal;
+  }
+
+  .pass-when {
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .pass-time {
+    font-size: clamp(2.75rem, 17cqi, 4.5rem);
+  }
+
+  .pass-info {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'details'
+      'code'
+      'help';
+    padding: 1.5rem;
+  }
+
+  .pass-code {
+    min-width: 0;
+  }
+
+  /* Each action gets the full width, so it is easy to tap. */
+  .pass-actions {
+    flex-direction: column;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .pass-actions .ghost {
+    margin-left: 0;
+  }
 }
 
 /* ---------- Phones ---------- */
@@ -345,11 +573,6 @@
 
   .stage-readout {
     padding: 0 1.25rem 1.25rem;
-  }
-
-  /* Each action gets the full width, so it is easy to tap. */
-  .confirmation .actions {
-    flex-direction: column;
   }
 }
 
