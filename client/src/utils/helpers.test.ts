@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildGoogleCalendarUrl } from './calendar';
-import {
-  formatDayHeading,
-  getDayPart,
-  getInitials,
-  relativeDayLabel,
-  toBusinessDate,
-} from './format';
+import { formatDayHeading, getDayPart, relativeDayLabel, toBusinessDate } from './format';
 import { clearSavedCustomer, loadSavedCustomer, saveCustomer } from './savedCustomer';
 import { countSlots } from './schedule';
 
@@ -39,15 +33,6 @@ describe('date helpers', () => {
 
   it('formats a day heading without the year', () => {
     expect(formatDayHeading('2026-12-14')).toBe('Monday, 14 December');
-  });
-});
-
-describe('getInitials', () => {
-  it('uses the first and last word', () => {
-    expect(getInitials('Asha Verma')).toBe('AV');
-    expect(getInitials('  rohan  ')).toBe('R');
-    expect(getInitials('Anil Kumar Singh')).toBe('AS');
-    expect(getInitials('')).toBe('');
   });
 });
 

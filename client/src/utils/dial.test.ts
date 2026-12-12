@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Slot } from '../api/types';
-import { toDialSlots } from './dial';
+import type { Appointment, Slot } from '../api/types';
+import { toDialSlots, toScheduleDialSlots } from './dial';
 import { minuteOfBusinessDay } from './format';
 
 // 09:00 IST (free) and 09:30 IST (taken)
@@ -36,5 +36,39 @@ describe('toDialSlots', () => {
 
   it('gives an empty dial for a day without slots', () => {
     expect(toDialSlots([], null)).toEqual([]);
+  });
+});
+
+describe('toScheduleDialSlots', () => {
+  const visit: Appointment = {
+    id: 'v1',
+    // The same moment as the second slot, written without milliseconds.
+    startTime: '2026-12-14T04:00:00Z',
+    endTime: '2026-12-14T04:30:00Z',
+    customerName: 'Asha Verma',
+    customerPhone: '9876543210',
+    note: '',
+    status: 'booked',
+    bookingCode: 'K7M2QXTB',
+    createdAt: '2026-12-10T10:00:00.000Z',
+  };
+
+  it('stands a peg up where a visit is booked and lays the others flat', () => {
+    const states = toScheduleDialSlots(slots, [visit], null).map((slot) => slot.state);
+
+    expect(states).toEqual(['taken', 'free']);
+  });
+
+  it('marks the next visit as the selected peg', () => {
+    const states = toScheduleDialSlots(slots, [visit], visit.startTime).map((slot) => slot.state);
+
+    expect(states).toEqual(['taken', 'selected']);
+  });
+
+  it('ignores cancelled visits', () => {
+    const cancelled = { ...visit, status: 'cancelled' as const };
+    const states = toScheduleDialSlots(slots, [cancelled], null).map((slot) => slot.state);
+
+    expect(states).toEqual(['taken', 'taken']);
   });
 });

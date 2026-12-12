@@ -1,19 +1,24 @@
 import { Inbox, RefreshCw, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAppointments, updateAppointmentStatus } from '../api/adminApi';
 import { getErrorMessage, isUnauthorized } from '../api/http';
-import type { Appointment, AppointmentStatus } from '../api/types';
+import { fetchSlots } from '../api/publicApi';
+import type { Appointment, AppointmentStatus, DaySlots, Slot } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DayDial } from '../components/DayDial';
 import { EmptyState } from '../components/EmptyState';
 import { StatusBadge } from '../components/StatusBadge';
-import { filterAppointments, groupByDay } from '../utils/appointments';
+import { useBusinessMinute } from '../hooks/useBusinessMinute';
+import { filterAppointments, findNextVisit, groupByDay } from '../utils/appointments';
+import { toScheduleDialSlots } from '../utils/dial';
 import {
   formatDayHeading,
   formatTime,
-  getInitials,
+  minuteOfBusinessDay,
   relativeDayLabel,
+  toBusinessDate,
   todayInBusinessTime,
 } from '../utils/format';
 
@@ -28,11 +33,19 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 ];
 
 const SKELETON_ROWS = 4;
+const NO_SLOTS: Slot[] = [];
+const NOON = 12 * 60;
 
-/** An appointment can only be marked completed once it has started. */
-const hasStarted = (appointment: Appointment) => new Date(appointment.startTime) <= new Date();
+/** "1 visit", "3 visits". */
+const countVisits = (count: number) => `${count} ${count === 1 ? 'visit' : 'visits'}`;
 
-/** The owner's list of appointments, with filters and status actions. */
+/**
+ * The owner's page.
+ *
+ * At the top, one day in focus (today, or the date picked in "By date"): the
+ * dial with a peg for every visit, the next visit in large type and the
+ * day's counts. Below it, the appointments as an agenda, grouped by day.
+ */
 export function DashboardPage() {
   const { token, logout } = useAuth();
 
@@ -40,8 +53,8 @@ export function DashboardPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('upcoming');
   const [date, setDate] = useState(() => todayInBusinessTime());
 
-  // What to show from the loaded list. These filters run in the browser,
-  // so the numbers at the top always describe the whole view.
+  // What to show from the loaded list. These filters run in the browser and
+  // only change the agenda; the day in focus always describes the whole day.
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchText, setSearchText] = useState('');
 
@@ -50,6 +63,11 @@ export function DashboardPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toCancel, setToCancel] = useState<Appointment | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The slot grid of the day in focus. The dial needs it to know where pegs go.
+  const [daySlots, setDaySlots] = useState<DaySlots | null>(null);
+  // The visit whose peg is under the mouse.
+  const [hoveredStart, setHoveredStart] = useState<string | null>(null);
 
   /** An expired login sends the owner back to the login page. */
   const handleError = useCallback(
@@ -85,6 +103,88 @@ export function DashboardPage() {
     void loadAppointments();
   }, [loadAppointments]);
 
+  // This also redraws the page every 30 seconds, which keeps "next visit"
+  // and the "now" line in the agenda up to date.
+  const nowMinute = useBusinessMinute();
+  const now = new Date();
+  const today = todayInBusinessTime();
+
+  /* ---------- The day in focus ---------- */
+  const focusDate = viewMode === 'date' ? date : today;
+  const isToday = focusDate === today;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchSlots(focusDate)
+      .then((result) => {
+        // Ignore an answer that arrives after the owner moved to another date.
+        if (!cancelled) setDaySlots(result);
+      })
+      .catch(() => {
+        // Without the slot grid the dial has no pegs; the page still works.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [focusDate]);
+
+  const slotsOfDay = daySlots?.date === focusDate ? daySlots.slots : NO_SLOTS;
+
+  const dayVisits = useMemo(
+    () => appointments.filter((visit) => toBusinessDate(visit.startTime) === focusDate),
+    [appointments, focusDate],
+  );
+  const countOf = (status: AppointmentStatus) =>
+    dayVisits.filter((visit) => visit.status === status).length;
+  const activeVisits = dayVisits.filter((visit) => visit.status !== 'cancelled');
+
+  // "Next" only means something for today.
+  const nextVisit = isToday ? findNextVisit(dayVisits, now) : null;
+  const nextStart = nextVisit?.startTime ?? null;
+
+  const dialSlots = useMemo(
+    () => toScheduleDialSlots(slotsOfDay, dayVisits, nextStart),
+    [slotsOfDay, dayVisits, nextStart],
+  );
+
+  // Today the dial is a clock. On another day its shadow points at the first visit.
+  const firstVisit = activeVisits[0];
+  const pointerMinute = isToday
+    ? nowMinute
+    : firstVisit
+      ? minuteOfBusinessDay(firstVisit.startTime)
+      : NOON;
+
+  // The three lines of text on the left of the banner.
+  let focusLabel = 'On this day';
+  let focusHeadline = activeVisits.length > 0 ? countVisits(activeVisits.length) : 'No visits';
+  let focusDetail = firstVisit ? `First at ${formatTime(firstVisit.startTime)}` : '';
+
+  if (isToday) {
+    focusLabel = nextVisit ? 'Next visit' : 'Today';
+    focusHeadline = nextVisit ? formatTime(nextVisit.startTime) : 'No more visits today';
+    focusDetail = nextVisit
+      ? [nextVisit.customerName, nextVisit.note].filter(Boolean).join(', ')
+      : '';
+  }
+
+  // While the mouse rests on a peg, the last line names that visit instead.
+  const hoveredVisit = hoveredStart
+    ? activeVisits.find(
+        (visit) => new Date(visit.startTime).getTime() === new Date(hoveredStart).getTime(),
+      )
+    : undefined;
+  if (hoveredVisit) {
+    focusDetail = `${formatTime(hoveredVisit.startTime)}, ${hoveredVisit.customerName}`;
+  }
+
+  // A time such as "2:30 pm" is set large with a small "pm"; a sentence is set smaller.
+  const isClock = isToday && nextVisit !== null;
+  const [clock, period] = isClock ? focusHeadline.split(/\s/) : [];
+
+  /* ---------- The agenda ---------- */
   async function handleStatusChange(appointment: Appointment, status: 'completed' | 'cancelled') {
     if (!token) return;
 
@@ -105,23 +205,120 @@ export function DashboardPage() {
     setToCancel(null);
   }
 
-  const countOf = (status: AppointmentStatus) =>
-    appointments.filter((appointment) => appointment.status === status).length;
-
   const visible = filterAppointments(appointments, { status: statusFilter, searchText });
   const groups = groupByDay(visible);
-  const today = todayInBusinessTime();
   const isFiltered = statusFilter !== 'all' || searchText.trim() !== '';
+
+  /** An appointment can only be marked completed once it has started. */
+  const hasStarted = (appointment: Appointment) => new Date(appointment.startTime) <= now;
+
+  const nowLine = (
+    <p className="now-line">
+      <span>Now, {formatTime(now.toISOString())}</span>
+    </p>
+  );
 
   return (
     <>
-      <div className="page-heading heading-row">
-        <div>
+      <section className="today">
+        <div className="today-top">
           <h1>Appointments</h1>
-          <p className="lead">
-            {viewMode === 'upcoming' ? 'Everything from today onwards' : 'One day at a time'}
+          <p className="today-date">
+            {isToday ? 'Today, ' : ''}
+            {formatDayHeading(focusDate)}
           </p>
         </div>
+
+        <DayDial
+          slots={dialSlots}
+          slotMinutes={daySlots?.slotMinutes ?? 30}
+          pointerMinute={pointerMinute}
+          onHover={setHoveredStart}
+        />
+
+        <div className="today-next">
+          <p className="today-label">{focusLabel}</p>
+          <p className={isClock ? 'today-headline is-clock' : 'today-headline'}>
+            {isClock ? (
+              <>
+                {clock}
+                <small> {period}</small>
+              </>
+            ) : (
+              focusHeadline
+            )}
+          </p>
+          <p className="today-detail">{focusDetail}</p>
+        </div>
+
+        <dl className="today-tally">
+          <div>
+            <dt>Booked</dt>
+            <dd>{countOf('booked')}</dd>
+          </div>
+          <div>
+            <dt>Completed</dt>
+            <dd>{countOf('completed')}</dd>
+          </div>
+          <div>
+            <dt>Cancelled</dt>
+            <dd>{countOf('cancelled')}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="filters">
+        <div className="segmented" role="group" aria-label="Which appointments to show">
+          <button
+            type="button"
+            className={viewMode === 'upcoming' ? 'active' : ''}
+            aria-pressed={viewMode === 'upcoming'}
+            onClick={() => setViewMode('upcoming')}
+          >
+            Upcoming
+          </button>
+          <button
+            type="button"
+            className={viewMode === 'date' ? 'active' : ''}
+            aria-pressed={viewMode === 'date'}
+            onClick={() => setViewMode('date')}
+          >
+            By date
+          </button>
+        </div>
+
+        {viewMode === 'date' && (
+          <input
+            type="date"
+            aria-label="Date"
+            value={date}
+            onChange={(event) => event.target.value && setDate(event.target.value)}
+          />
+        )}
+
+        <select
+          aria-label="Status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+        >
+          {STATUS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        <div className="search-field">
+          <Search size={17} aria-hidden />
+          <input
+            type="search"
+            aria-label="Search by name, phone or booking code"
+            placeholder="Search name, phone or code"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+          />
+        </div>
+
         <button
           type="button"
           className="button"
@@ -132,84 +329,6 @@ export function DashboardPage() {
           Refresh
         </button>
       </div>
-
-      <div className="stats">
-        <div className="stat-card total">
-          <span className="stat-number">{appointments.length}</span>
-          <span className="stat-label">Total</span>
-        </div>
-        <div className="stat-card booked">
-          <span className="stat-number">{countOf('booked')}</span>
-          <span className="stat-label">Booked</span>
-        </div>
-        <div className="stat-card completed">
-          <span className="stat-number">{countOf('completed')}</span>
-          <span className="stat-label">Completed</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-number">{countOf('cancelled')}</span>
-          <span className="stat-label">Cancelled</span>
-        </div>
-      </div>
-
-      <section className="card">
-        <div className="filters">
-          <div className="segmented" role="group" aria-label="Which appointments to show">
-            <button
-              type="button"
-              className={viewMode === 'upcoming' ? 'active' : ''}
-              aria-pressed={viewMode === 'upcoming'}
-              onClick={() => setViewMode('upcoming')}
-            >
-              Upcoming
-            </button>
-            <button
-              type="button"
-              className={viewMode === 'date' ? 'active' : ''}
-              aria-pressed={viewMode === 'date'}
-              onClick={() => setViewMode('date')}
-            >
-              By date
-            </button>
-          </div>
-
-          {viewMode === 'date' && (
-            <label className="inline-field">
-              Date
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => event.target.value && setDate(event.target.value)}
-              />
-            </label>
-          )}
-
-          <label className="inline-field">
-            Status
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="search-field">
-            <Search size={17} aria-hidden />
-            <input
-              type="search"
-              aria-label="Search by name, phone or booking code"
-              placeholder="Search name, phone or code"
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-            />
-          </div>
-        </div>
-      </section>
 
       {error && (
         <div className="day-group">
@@ -236,6 +355,13 @@ export function DashboardPage() {
         groups.map((group) => {
           const relativeLabel = relativeDayLabel(group.date, today);
 
+          // In today's list a line shows where "now" is: before the first
+          // appointment that has not started (-1 means all of them have).
+          const firstAhead =
+            group.date === today
+              ? group.appointments.findIndex((appointment) => !hasStarted(appointment))
+              : null;
+
           return (
             <section key={group.date} className="day-group">
               <header className="day-heading">
@@ -247,61 +373,69 @@ export function DashboardPage() {
                 </span>
               </header>
 
-              {group.appointments.map((appointment) => (
-                <article
-                  key={appointment.id}
-                  className={`appointment-row${appointment.status === 'cancelled' ? ' is-cancelled' : ''}`}
-                >
-                  <div className="appointment-time">
-                    <strong>{formatTime(appointment.startTime)}</strong>
-                    <span>to {formatTime(appointment.endTime)}</span>
-                  </div>
+              <div className="agenda">
+                {group.appointments.map((appointment, index) => {
+                  let rowClass = 'appointment-row';
+                  if (appointment.status === 'cancelled') rowClass += ' is-cancelled';
+                  if (appointment.id === nextVisit?.id) rowClass += ' is-next';
 
-                  <div className="appointment-customer">
-                    <span className="avatar" aria-hidden>
-                      {getInitials(appointment.customerName)}
-                    </span>
-                    <div className="appointment-name">
-                      <strong>{appointment.customerName}</strong>
-                      <a href={`tel:${appointment.customerPhone}`}>{appointment.customerPhone}</a>
-                    </div>
-                  </div>
+                  return (
+                    <Fragment key={appointment.id}>
+                      {index === firstAhead && nowLine}
 
-                  <p className="appointment-note" title={appointment.note}>
-                    {appointment.note}
-                  </p>
+                      <article className={rowClass}>
+                        <div className="appointment-time">
+                          <strong>{formatTime(appointment.startTime)}</strong>
+                          <span>to {formatTime(appointment.endTime)}</span>
+                        </div>
 
-                  <div className="appointment-meta">
-                    <code className="code-chip">{appointment.bookingCode}</code>
-                    <StatusBadge status={appointment.status} />
-                  </div>
+                        <div className="appointment-name">
+                          <strong>{appointment.customerName}</strong>
+                          <a href={`tel:${appointment.customerPhone}`}>
+                            {appointment.customerPhone}
+                          </a>
+                        </div>
 
-                  <div className="row-actions">
-                    {appointment.status === 'booked' && (
-                      <>
-                        {hasStarted(appointment) && (
-                          <button
-                            type="button"
-                            className="button small"
-                            disabled={busyId === appointment.id}
-                            onClick={() => void handleStatusChange(appointment, 'completed')}
-                          >
-                            Complete
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="button small danger"
-                          disabled={busyId === appointment.id}
-                          onClick={() => setToCancel(appointment)}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
+                        <p className="appointment-note" title={appointment.note}>
+                          {appointment.note}
+                        </p>
+
+                        <div className="appointment-meta">
+                          <code className="booking-ref">{appointment.bookingCode}</code>
+                          <StatusBadge status={appointment.status} />
+                        </div>
+
+                        <div className="row-actions">
+                          {appointment.status === 'booked' && (
+                            <>
+                              {hasStarted(appointment) && (
+                                <button
+                                  type="button"
+                                  className="button small"
+                                  disabled={busyId === appointment.id}
+                                  onClick={() => void handleStatusChange(appointment, 'completed')}
+                                >
+                                  Complete
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="button small danger"
+                                disabled={busyId === appointment.id}
+                                onClick={() => setToCancel(appointment)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </article>
+                    </Fragment>
+                  );
+                })}
+
+                {firstAhead === -1 && nowLine}
+              </div>
             </section>
           );
         })

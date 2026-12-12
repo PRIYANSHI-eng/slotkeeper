@@ -51,3 +51,16 @@ export function groupByDay(appointments: Appointment[]): DayGroup[] {
 
   return groups;
 }
+
+/**
+ * The next visit the owner should expect: the earliest appointment that is
+ * still "booked" and has not started yet. Null when there is none.
+ * The list must be sorted by start time, as the API sends it.
+ */
+export function findNextVisit(appointments: Appointment[], now: Date): Appointment | null {
+  return (
+    appointments.find(
+      (appointment) => appointment.status === 'booked' && new Date(appointment.startTime) > now,
+    ) ?? null
+  );
+}

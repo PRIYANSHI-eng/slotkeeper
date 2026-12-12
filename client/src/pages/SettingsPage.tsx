@@ -128,7 +128,7 @@ export function SettingsPage() {
       </div>
 
       <form className="stack" onSubmit={handleSubmit} noValidate>
-        <section className="card settings-section">
+        <section className="settings-section">
           <div className="section-intro">
             <h2>Business</h2>
             <p>The name customers see, and how long one appointment lasts.</p>
@@ -157,7 +157,7 @@ export function SettingsPage() {
           </div>
         </section>
 
-        <section className="card settings-section">
+        <section className="settings-section">
           <div className="section-intro">
             <h2>Opening hours</h2>
             <p>Switch a day off to close it. The slot count updates as you type.</p>
@@ -216,7 +216,7 @@ export function SettingsPage() {
           </div>
         </section>
 
-        <section className="card settings-section">
+        <section className="settings-section">
           <div className="section-intro">
             <h2>Holidays</h2>
             <p>Single dates when you are closed. Nobody can book on them.</p>
