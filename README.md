@@ -54,14 +54,18 @@ same moment.
 
 **For the owner (login required)**
 
-- Dashboard with one day in focus at the top (today, or a chosen date): the dial with a peg
-  for every visit, the next visit in large type, and the day's counts.
-- Below it an agenda grouped by day: everything upcoming, or one date; filter by status;
-  search by name, phone number or booking code. Today's list has a "now" line and the next
-  visit is marked.
+- Dashboard in two halves, like the booking page. The stage shows one day (today, or a
+  chosen date): the dial with a peg for every visit, the next visit in large type with how
+  long until it starts, and how much of the day is done.
+- Beside it the appointments along a time line, grouped by day: everything upcoming, or one
+  date; search by name, phone number or booking code. The four counts (all, booked,
+  completed, cancelled) are also the status filter. Today's list has a "now" marker and the
+  next visit is marked. Pointing at a visit turns the dial's shadow to it.
 - Mark an appointment completed (only after it has started) or cancel it (after confirming).
-- Settings: business name, slot length, opening hours for each weekday, holidays. The number
-  of slots per day updates while typing, and the page shows when there are unsaved changes.
+- Settings: business name, slot length, opening hours for each weekday, holidays. The stage
+  previews one weekday on the dial from what is in the form, before it is saved: change a
+  time or the slot length and the pegs change. Each day has a bar showing its open hours,
+  and the page shows when there are unsaved changes.
 
 **Design**
 
@@ -273,7 +277,7 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**149 automated tests: 71 server, 78 client.**
+**159 automated tests: 71 server, 88 client.**
 
 | File                                | Kind      | What it checks                                                                                                  |
 | ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -286,12 +290,13 @@ to run on a database whose name does not end in `_test`).
 | `client/src/components/*.test.tsx`  | component | `SlotGrid`, `BookingForm` and `ConfirmationCard` behave correctly when used like a person would                 |
 
 **Browser testing.** Every workflow was also walked through in a real browser (headless
-Chrome driven by a script) against the running app, 42 checks in total: the 3D dial (it is
+Chrome driven by a script) against the running app, 45 checks in total: the 3D dial (it is
 drawn, hovering a peg names its time, clicking a peg chooses that time), booking, the
 confirmation card (one card, opened, focus on its heading), form validation, the "slot just taken" case with two competing bookings, the calendar link (it must
 not contain personal details), lookup and cancel with the confirmation dialog, owner login and
-logout, the dashboard banner (its counts and next visit must match the agenda, one "now"
-line), dashboard actions, search and filters, dark theme, settings validation and saving, the
+logout, the dashboard (the tab counts and the stage must agree with the list, one "now"
+marker, pointing at a visit shows it on the stage), the settings preview (it must follow the
+form before saving), dashboard actions, search and filters, dark theme, settings validation and saving, the
 not-found page, and the phone layout with its bottom tab bar. The screenshots below come from
 that run, which used its own throwaway database with sample data only. The script is not part
 of this repository.
@@ -419,6 +424,17 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
   peg is a free time; for the owner it is a visit. Only the small mapping function differs
   (`toDialSlots` and `toScheduleDialSlots` in `utils/dial.ts`), so the 3D code is not copied.
   The peg positions come from the public slots endpoint, the visits from the owner's list.
+- **Motion has a job, and it is plain CSS.** No animation library. When an owner page opens,
+  the words on the stage arrive, then the pegs, then the cards one after another (each card
+  gets its place in the list as a CSS variable, which sets its delay). After that, things
+  only move to answer an action: the white pill slides to the chosen status tab, the dial's
+  shadow turns to the visit being pointed at, a status badge pops when it changes, the hours
+  bars glide when a time changes. Only `transform` and `opacity` are animated, which the
+  browser can do without laying the page out again. One thing moves by itself: the "now"
+  dot. All of it stops for people who ask their system for reduced motion.
+- **The settings preview is worked out in the browser.** `toPreviewDialSlots` uses the same
+  rule as the slot count (`countSlots`), so the stage, the count beside each day and the
+  server agree. Nothing is saved or loaded for the preview.
 - **Out-of-date answers are ignored.** If a customer clicks two dates quickly, the slots of
   the first date can arrive last. The booking page remembers which date it asked for most
   recently and drops any other answer.
