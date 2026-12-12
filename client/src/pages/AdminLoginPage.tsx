@@ -1,9 +1,16 @@
+import { CalendarCheck, Check } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { getErrorMessage } from '../api/http';
 import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { TextField } from '../components/TextField';
+
+const OWNER_FEATURES = [
+  'See every booking, grouped by day',
+  'Mark visits as completed, or cancel them',
+  'Set opening hours, slot length and holidays',
+];
 
 export function AdminLoginPage() {
   const { token, login } = useAuth();
@@ -36,31 +43,50 @@ export function AdminLoginPage() {
   }
 
   return (
-    <section className="card narrow">
-      <h1>Owner login</h1>
-      <p className="muted">For the business owner. Customers do not need an account.</p>
+    <section className="auth rise-in">
+      <div className="auth-aside">
+        <span className="brand-mark">
+          <CalendarCheck size={19} aria-hidden />
+        </span>
+        <h2>Your whole day, on one page.</h2>
+        <ul className="auth-points">
+          {OWNER_FEATURES.map((feature) => (
+            <li key={feature}>
+              <Check size={18} aria-hidden />
+              {feature}
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      {error && <Alert kind="error">{error}</Alert>}
+      <div className="auth-form">
+        <div className="page-heading">
+          <h1>Owner login</h1>
+          <p className="muted">For the business owner. Customers do not need an account.</p>
+        </div>
 
-      <form className="form" onSubmit={handleSubmit} noValidate>
-        <TextField
-          label="Email"
-          type="email"
-          value={email}
-          autoComplete="username"
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <TextField
-          label="Password"
-          type="password"
-          value={password}
-          autoComplete="current-password"
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <button type="submit" className="button primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
+        {error && <Alert kind="error">{error}</Alert>}
+
+        <form className="form" onSubmit={handleSubmit} noValidate>
+          <TextField
+            label="Email"
+            type="email"
+            value={email}
+            autoComplete="username"
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <TextField
+            label="Password"
+            type="password"
+            value={password}
+            autoComplete="current-password"
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <button type="submit" className="button primary block" disabled={isSubmitting}>
+            {isSubmitting ? 'Logging in…' : 'Log in'}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

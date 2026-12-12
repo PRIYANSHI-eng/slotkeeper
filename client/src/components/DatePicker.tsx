@@ -3,12 +3,14 @@ import { describeDate } from '../utils/format';
 
 interface DatePickerProps {
   dates: BookableDate[];
+  /** Today's date, so it can be labelled "Today". */
+  today: string;
   selectedDate: string | null;
   onSelect: (date: string) => void;
 }
 
 /** Two weeks of date buttons. Days with nothing left to book cannot be picked. */
-export function DatePicker({ dates, selectedDate, onSelect }: DatePickerProps) {
+export function DatePicker({ dates, today, selectedDate, onSelect }: DatePickerProps) {
   return (
     <div className="date-picker" role="group" aria-label="Choose a date">
       {dates.map(({ date, isOpen }) => {
@@ -25,7 +27,7 @@ export function DatePicker({ dates, selectedDate, onSelect }: DatePickerProps) {
             aria-label={`${weekday} ${day} ${month}${isOpen ? '' : ' (closed)'}`}
             onClick={() => onSelect(date)}
           >
-            <span className="date-chip-weekday">{weekday}</span>
+            <span className="date-chip-weekday">{date === today ? 'Today' : weekday}</span>
             <span className="date-chip-day">{day}</span>
             <span className="date-chip-month">{isOpen ? month : 'Closed'}</span>
           </button>

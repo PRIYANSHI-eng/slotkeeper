@@ -1,0 +1,560 @@
+/* The owner pages: login, dashboard, settings. */
+
+/* ---------- Login ---------- */
+.auth {
+  display: grid;
+  max-width: 54rem;
+  margin: 1rem auto 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-aside {
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+  padding: 2.5rem;
+  /* Fixed colours: this panel is dark green in both themes. */
+  background: linear-gradient(155deg, #11806e, #0a4038);
+  color: #f1faf7;
+}
+
+.auth-aside h2 {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 560;
+  line-height: 1.15;
+}
+
+.auth-points {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-points li {
+  display: flex;
+  gap: 0.65rem;
+  color: #cfe9e2;
+}
+
+.auth-points svg {
+  margin-top: 0.2rem;
+  color: #8fe6d0;
+}
+
+.auth-form {
+  display: grid;
+  align-content: center;
+  gap: 1.1rem;
+  padding: 2.5rem;
+}
+
+.auth-form h1 {
+  font-size: 2rem;
+}
+
+@media (min-width: 800px) {
+  .auth {
+    grid-template-columns: 1fr 1fr;
+    min-height: 30rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-aside,
+  .auth-form {
+    padding: 1.5rem;
+  }
+}
+
+/* ---------- Dashboard ---------- */
+.heading-row > div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat-card {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-number {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 560;
+  line-height: 1;
+}
+
+.stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stat-label::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.stat-card.booked .stat-label::before {
+  background: var(--info);
+}
+
+.stat-card.completed .stat-label::before {
+  background: var(--success);
+}
+
+.stat-card.total .stat-label::before {
+  background: var(--primary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.inline-field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+/* The small label text must not shrink the control inside it. */
+.inline-field input,
+.inline-field select {
+  min-width: 10rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.search-field {
+  position: relative;
+  flex: 1 1 14rem;
+}
+
+.search-field svg {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  color: var(--text-faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-field input {
+  min-height: 2.75rem;
+  padding-left: 2.5rem;
+}
+
+.day-group {
+  margin-top: 1.75rem;
+}
+
+.day-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.day-heading h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 560;
+}
+
+.day-relative {
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.day-count {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.appointment-row {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1.25fr) minmax(0, 1fr) auto 10.5rem;
+  grid-template-areas: 'time customer note meta actions';
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.appointment-row:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.appointment-row + .appointment-row {
+  margin-top: 0.5rem;
+}
+
+.appointment-row.is-cancelled {
+  background: none;
+  box-shadow: none;
+}
+
+.appointment-row.is-cancelled .appointment-time,
+.appointment-row.is-cancelled .appointment-customer {
+  opacity: 0.6;
+}
+
+.appointment-time {
+  grid-area: time;
+  display: grid;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.appointment-time strong {
+  font-size: 1.05rem;
+}
+
+.appointment-time span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.appointment-customer {
+  grid-area: customer;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary-ink);
+}
+
+.appointment-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.appointment-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointment-name a {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.appointment-note {
+  grid-area: note;
+  overflow: hidden;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appointment-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.code-chip {
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.row-actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.row-skeleton {
+  height: 4.25rem;
+}
+
+.row-skeleton + .row-skeleton {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .appointment-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time meta'
+      'customer customer'
+      'note note'
+      'actions actions';
+    gap: 0.6rem 1rem;
+  }
+
+  .appointment-time {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .appointment-note:empty,
+  .row-actions:empty {
+    display: none;
+  }
+
+  .row-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Settings ---------- */
+.settings-section {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.section-intro {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+
+.section-intro p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+@media (min-width: 860px) {
+  .settings-section {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+
+.hours {
+  display: grid;
+}
+
+.hours-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hours-row:last-child {
+  border-bottom: 0;
+}
+
+.hours-times {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+}
+
+.hours-times input {
+  width: auto;
+  min-height: 2.5rem;
+}
+
+.hours-count {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.hours-row .field-error {
+  grid-column: 2 / -1;
+}
+
+@media (max-width: 560px) {
+  .hours-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hours-times {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .hours-row .field-error {
+    grid-column: 1 / -1;
+  }
+}
+
+.holiday-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.chip button:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* The save bar stays at the bottom of the screen while the form scrolls. */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--tabbar-height) + 1rem);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.save-status.dirty {
+  color: var(--accent);
+}
+
+.save-status.saved {
+  color: var(--success);
+}
+
+/* ---------- Not found ---------- */
+.not-found {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.not-found-code {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 18vw, 9rem);
+  font-weight: 560;
+  line-height: 1;
+  color: var(--primary);
+}
+
+/* The logo sits on the dark green panel here, so it gets a see-through white tile. */
+.auth-aside .brand-mark {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Cards inside the settings form are spaced by the form's own gap. */
+form.stack > .card + .card {
+  margin-top: 0;
+}

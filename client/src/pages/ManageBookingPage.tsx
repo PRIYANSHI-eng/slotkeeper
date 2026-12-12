@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { Search } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { getErrorMessage } from '../api/http';
 import { cancelBooking, lookupBooking } from '../api/publicApi';
 import type { Appointment, BookingLookup } from '../api/types';
 import { Alert } from '../components/Alert';
-import { AppointmentSummary } from '../components/AppointmentSummary';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TextField } from '../components/TextField';
+import { Ticket } from '../components/Ticket';
 import { hasErrors, validateBookingCode, validatePhone } from '../utils/validation';
 
 interface LookupErrors {
@@ -12,10 +15,33 @@ interface LookupErrors {
   customerPhone?: string;
 }
 
+/**
+ * The confirmation page links here and passes the code and phone along,
+ * so the customer does not have to type them again.
+ * Router state can be anything, so check its shape before using it.
+ */
+function readPassedLookup(state: unknown): BookingLookup | null {
+  if (
+    typeof state === 'object' &&
+    state !== null &&
+    'bookingCode' in state &&
+    'customerPhone' in state &&
+    typeof state.bookingCode === 'string' &&
+    typeof state.customerPhone === 'string'
+  ) {
+    return { bookingCode: state.bookingCode, customerPhone: state.customerPhone };
+  }
+  return null;
+}
+
 /** A customer finds their booking with code + phone, and can cancel it. */
 export function ManageBookingPage() {
-  const [bookingCode, setBookingCode] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+  const location = useLocation();
+  // Read once: the details passed along by the confirmation page, if any.
+  const [passedLookup] = useState(() => readPassedLookup(location.state));
+
+  const [bookingCode, setBookingCode] = useState(passedLookup?.bookingCode ?? '');
+  const [customerPhone, setCustomerPhone] = useState(passedLookup?.customerPhone ?? '');
   const [errors, setErrors] = useState<LookupErrors>({});
 
   const [appointment, setAppointment] = useState<Appointment | null>(null);
@@ -23,25 +49,16 @@ export function ManageBookingPage() {
   const [lookup, setLookup] = useState<BookingLookup | null>(null);
 
   const [isBusy, setIsBusy] = useState(false);
+  const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function handleFind(event: FormEvent) {
-    event.preventDefault();
+  async function findBooking(details: BookingLookup) {
+    setIsBusy(true);
     setError(null);
     setNotice(null);
     setAppointment(null);
 
-    const found: LookupErrors = {};
-    const codeError = validateBookingCode(bookingCode);
-    const phoneError = validatePhone(customerPhone);
-    if (codeError) found.bookingCode = codeError;
-    if (phoneError) found.customerPhone = phoneError;
-    setErrors(found);
-    if (hasErrors(found)) return;
-
-    const details = { bookingCode: bookingCode.trim(), customerPhone: customerPhone.trim() };
-    setIsBusy(true);
     try {
       setAppointment(await lookupBooking(details));
       setLookup(details);
@@ -52,10 +69,29 @@ export function ManageBookingPage() {
     }
   }
 
+  // Arriving from the confirmation page: show the booking straight away.
+  useEffect(() => {
+    if (passedLookup) void findBooking(passedLookup);
+  }, [passedLookup]);
+
+  function handleFind(event: FormEvent) {
+    event.preventDefault();
+
+    const found: LookupErrors = {};
+    const codeError = validateBookingCode(bookingCode);
+    const phoneError = validatePhone(customerPhone);
+    if (codeError) found.bookingCode = codeError;
+    if (phoneError) found.customerPhone = phoneError;
+    setErrors(found);
+    if (hasErrors(found)) return;
+
+    void findBooking({ bookingCode: bookingCode.trim(), customerPhone: customerPhone.trim() });
+  }
+
   async function handleCancel() {
     if (!lookup) return;
-    if (!window.confirm('Cancel this appointment? This cannot be undone.')) return;
 
+    setIsConfirmingCancel(false);
     setIsBusy(true);
     setError(null);
     try {
@@ -72,51 +108,70 @@ export function ManageBookingPage() {
     appointment?.status === 'booked' && new Date(appointment.startTime) > new Date();
 
   return (
-    <section className="card narrow">
-      <h1>My booking</h1>
-      <p className="muted">Enter your booking code and the mobile number you booked with.</p>
+    <div className="narrow stack">
+      <header className="page-heading">
+        <h1>My booking</h1>
+        <p className="lead">Enter your booking code and the mobile number you booked with.</p>
+      </header>
 
-      <form className="form" onSubmit={handleFind} noValidate>
-        <TextField
-          label="Booking code"
-          value={bookingCode}
-          error={errors.bookingCode}
-          maxLength={8}
-          autoCapitalize="characters"
-          autoComplete="off"
-          onChange={(event) => setBookingCode(event.target.value.toUpperCase())}
-        />
-        <TextField
-          label="Mobile number"
-          value={customerPhone}
-          error={errors.customerPhone}
-          inputMode="numeric"
-          maxLength={10}
-          onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, ''))}
-        />
-        <button type="submit" className="button primary" disabled={isBusy}>
-          {isBusy && !appointment ? 'Searching…' : 'Find booking'}
-        </button>
-      </form>
+      <section className="card">
+        <form className="form" onSubmit={handleFind} noValidate>
+          <TextField
+            label="Booking code"
+            value={bookingCode}
+            error={errors.bookingCode}
+            maxLength={8}
+            placeholder="e.g. K7M2QXTB"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setBookingCode(event.target.value.toUpperCase())}
+          />
+          <TextField
+            label="Mobile number"
+            value={customerPhone}
+            error={errors.customerPhone}
+            inputMode="numeric"
+            maxLength={10}
+            onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, ''))}
+          />
+          <button type="submit" className="button primary block" disabled={isBusy}>
+            <Search size={18} aria-hidden />
+            {isBusy && !appointment ? 'Searching…' : 'Find booking'}
+          </button>
+        </form>
+      </section>
 
       {error && <Alert kind="error">{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
 
       {appointment && (
-        <>
-          <AppointmentSummary appointment={appointment} />
+        <div className="stack rise-in">
+          <Ticket appointment={appointment} />
           {canCancel && (
-            <button
-              type="button"
-              className="button danger"
-              disabled={isBusy}
-              onClick={handleCancel}
-            >
-              {isBusy ? 'Cancelling…' : 'Cancel appointment'}
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="button danger"
+                disabled={isBusy}
+                onClick={() => setIsConfirmingCancel(true)}
+              >
+                {isBusy ? 'Cancelling…' : 'Cancel appointment'}
+              </button>
+            </div>
           )}
-        </>
+        </div>
       )}
-    </section>
+
+      <ConfirmDialog
+        isOpen={isConfirmingCancel}
+        title="Cancel this appointment?"
+        message="Your slot will be given back so someone else can book it. This cannot be undone."
+        confirmLabel="Yes, cancel it"
+        cancelLabel="Keep it"
+        onConfirm={() => void handleCancel()}
+        onCancel={() => setIsConfirmingCancel(false)}
+      />
+    </div>
   );
 }

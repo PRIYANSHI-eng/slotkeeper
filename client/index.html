@@ -2,10 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Book an appointment online in a few clicks." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>SlotKeeper - Book an appointment</title>
+    <script>
+      // Set the colour theme before the page is drawn, so there is no flash of
+      // the wrong theme. Saved choice first, otherwise the device setting.
+      (function () {
+        var saved = localStorage.getItem('slotkeeper.theme');
+        var isDark = saved
+          ? saved === 'dark'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

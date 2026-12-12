@@ -1,0 +1,108 @@
+/*
+ * Design tokens: every colour, font, radius and shadow used in the app.
+ * Components only use these variables, so the dark theme is just a second
+ * set of values for the same names.
+ */
+:root {
+  color-scheme: light;
+
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Surfaces */
+  --bg: #f7f4ee;
+  --bg-glow-1: rgb(31 157 132 / 15%);
+  --bg-glow-2: rgb(240 179 92 / 17%);
+  --surface: #ffffff;
+  --surface-2: #f2eee6;
+  --border: #e5dfd3;
+  --border-strong: #cdc5b6;
+
+  /* Text */
+  --text: #17211e;
+  --text-muted: #56635f;
+  --text-faint: #8a9591;
+
+  /* Brand */
+  --primary: #0e6b5c;
+  --primary-hover: #0a5549;
+  --primary-soft: #dff1ec;
+  --primary-ink: #0a4a40;
+  --on-primary: #ffffff;
+  --accent: #b9741f;
+  --accent-soft: #fbefd9;
+
+  /* Feedback */
+  --danger: #b3261e;
+  --danger-soft: #fceceb;
+  --danger-border: #f0b7b2;
+  --success: #17703f;
+  --success-soft: #e2f4e9;
+  --success-border: #b3dfc4;
+  --info: #2457a6;
+  --info-soft: #e6eefb;
+
+  --ring: rgb(14 107 92 / 35%);
+
+  --shadow-sm: 0 1px 2px rgb(23 33 30 / 6%);
+  --shadow-md: 0 2px 4px rgb(23 33 30 / 4%), 0 8px 24px rgb(23 33 30 / 7%);
+  --shadow-lg: 0 4px 8px rgb(23 33 30 / 5%), 0 20px 48px rgb(23 33 30 / 14%);
+  --shadow-primary: 0 6px 16px rgb(14 107 92 / 28%);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+
+  --header-height: 4rem;
+  --tabbar-height: 0rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0c1311;
+  --bg-glow-1: rgb(64 201 170 / 13%);
+  --bg-glow-2: rgb(240 179 92 / 7%);
+  --surface: #141d1a;
+  --surface-2: #1b2723;
+  --border: #25332e;
+  --border-strong: #3a4b45;
+
+  --text: #e9f0ed;
+  --text-muted: #a3b3ad;
+  --text-faint: #6f807a;
+
+  --primary: #57d1b4;
+  --primary-hover: #7adec5;
+  --primary-soft: #15332c;
+  --primary-ink: #93e8d2;
+  --on-primary: #06241d;
+  --accent: #f0b35c;
+  --accent-soft: #33280f;
+
+  --danger: #ff8f85;
+  --danger-soft: #371917;
+  --danger-border: #6a2c27;
+  --success: #74d9a0;
+  --success-soft: #13301f;
+  --success-border: #24523a;
+  --info: #93bbff;
+  --info-soft: #17263f;
+
+  --ring: rgb(87 209 180 / 45%);
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 25%), 0 8px 24px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 30%), 0 20px 48px rgb(0 0 0 / 50%);
+  --shadow-primary: 0 6px 18px rgb(87 209 180 / 22%);
+}
+
+/* On phones the navigation becomes a bar at the bottom of the screen. */
+@media (max-width: 720px) {
+  :root {
+    --tabbar-height: 4rem;
+  }
+}

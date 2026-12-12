@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { FieldError } from '../api/http';
+import { clearSavedCustomer, loadSavedCustomer, saveCustomer } from '../utils/savedCustomer';
 import {
   NOTE_MAX_LENGTH,
   hasErrors,
@@ -10,20 +11,27 @@ import {
 import { TextField } from './TextField';
 
 interface BookingFormProps {
-  /** Label of the chosen slot, e.g. "Monday, 14 December 2026 at 9:30 am". */
-  slotLabel: string;
   isSubmitting: boolean;
   /** Field errors sent back by the server, if any. */
   serverErrors: FieldError[];
   onSubmit: (values: BookingFormValues) => void;
 }
 
-const EMPTY_FORM: BookingFormValues = { customerName: '', customerPhone: '', note: '' };
+/** Starts with the details saved on this device, if the customer chose to save them. */
+function getInitialValues(): BookingFormValues {
+  const saved = loadSavedCustomer();
+  return {
+    customerName: saved?.customerName ?? '',
+    customerPhone: saved?.customerPhone ?? '',
+    note: '',
+  };
+}
 
 /** The customer's details. Checks the input before calling onSubmit. */
-export function BookingForm({ slotLabel, isSubmitting, serverErrors, onSubmit }: BookingFormProps) {
-  const [values, setValues] = useState(EMPTY_FORM);
+export function BookingForm({ isSubmitting, serverErrors, onSubmit }: BookingFormProps) {
+  const [values, setValues] = useState(getInitialValues);
   const [errors, setErrors] = useState<FormErrors<BookingFormValues>>({});
+  const [rememberMe, setRememberMe] = useState(() => loadSavedCustomer() !== null);
   const noteId = useId();
 
   /** A browser error wins; otherwise show what the server said about the field. */
@@ -44,19 +52,18 @@ export function BookingForm({ slotLabel, isSubmitting, serverErrors, onSubmit }:
     setErrors(found);
     if (hasErrors(found)) return;
 
-    onSubmit({
-      customerName: values.customerName.trim(),
-      customerPhone: values.customerPhone.trim(),
-      note: values.note.trim(),
-    });
+    const customerName = values.customerName.trim();
+    const customerPhone = values.customerPhone.trim();
+
+    // Saving is opt-in: without the tick, anything saved earlier is removed.
+    if (rememberMe) saveCustomer({ customerName, customerPhone });
+    else clearSavedCustomer();
+
+    onSubmit({ customerName, customerPhone, note: values.note.trim() });
   }
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <p className="selected-slot">
-        Booking for <strong>{slotLabel}</strong>
-      </p>
-
       <TextField
         label="Your name"
         value={values.customerName}
@@ -81,9 +88,10 @@ export function BookingForm({ slotLabel, isSubmitting, serverErrors, onSubmit }:
         <label htmlFor={noteId}>Note (optional)</label>
         <textarea
           id={noteId}
-          rows={3}
+          rows={2}
           value={values.note}
           maxLength={NOTE_MAX_LENGTH}
+          placeholder="Anything we should know before your visit"
           aria-invalid={errorFor('note') ? true : undefined}
           onChange={(event) => handleChange('note', event.target.value)}
         />
@@ -96,7 +104,16 @@ export function BookingForm({ slotLabel, isSubmitting, serverErrors, onSubmit }:
         )}
       </div>
 
-      <button type="submit" className="button primary" disabled={isSubmitting}>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={rememberMe}
+          onChange={(event) => setRememberMe(event.target.checked)}
+        />
+        Remember my name and number on this device
+      </label>
+
+      <button type="submit" className="button primary block" disabled={isSubmitting}>
         {isSubmitting ? 'Booking…' : 'Confirm booking'}
       </button>
     </form>

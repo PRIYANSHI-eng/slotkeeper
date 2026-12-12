@@ -1,0 +1,350 @@
+/* The customer pages: booking flow, confirmation, "My booking". */
+
+/* ---------- Intro at the top of the booking page ---------- */
+.hero {
+  display: grid;
+  gap: 0.9rem;
+  margin-bottom: 2rem;
+}
+
+.hero .lead {
+  max-width: 36rem;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Two columns on wide screens: choices left, details right ---------- */
+.booking-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .booking-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  /* The details card stays in view while the left column scrolls. */
+  .booking-aside {
+    position: sticky;
+    top: calc(var(--header-height) + 1.25rem);
+  }
+}
+
+/* ---------- Numbered step header ---------- */
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
+}
+
+.step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.step-number.done {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.step-hint {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ---------- Date picker: two weeks laid out like a calendar ---------- */
+.date-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.date-chip {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 0.6rem 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+
+.date-chip:hover:not(:disabled) {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.date-chip-weekday,
+.date-chip-month {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.date-chip-day {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 560;
+  line-height: 1.15;
+}
+
+.date-chip.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-primary);
+}
+
+.date-chip.selected span {
+  color: inherit;
+}
+
+.date-chip:disabled {
+  border-style: dashed;
+  background: none;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.date-chip:disabled span {
+  color: inherit;
+}
+
+/* ---------- Time slots ---------- */
+.slot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px solid var(--primary);
+  border-radius: 4px;
+}
+
+.legend-dot.selected {
+  background: var(--primary);
+}
+
+.legend-dot.taken {
+  border-color: transparent;
+  background: var(--border-strong);
+}
+
+.slot-group + .slot-group {
+  margin-top: 1.25rem;
+}
+
+.slot-group-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.slot-group-header svg {
+  color: var(--accent);
+}
+
+.slot-group-count {
+  margin-left: auto;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 0.5rem;
+}
+
+.slot {
+  min-height: 2.9rem;
+  padding: 0 0.4rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.05s;
+}
+
+.slot:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.slot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.slot.selected,
+.slot.selected:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-primary);
+}
+
+.slot:disabled {
+  border-color: transparent;
+  background: var(--surface-2);
+  color: var(--text-faint);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.slot-skeleton {
+  height: 2.9rem;
+}
+
+/* ---------- "Your appointment" summary in the details card ---------- */
+.summary-list {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.summary-list div {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.summary-list svg {
+  color: var(--primary);
+}
+
+.summary-list dt {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.summary-list dd {
+  margin-left: auto;
+  font-weight: 650;
+  text-align: right;
+}
+
+.summary-list dd.empty {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+/* ---------- Confirmation ---------- */
+.confirmation {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 1rem auto 0;
+  text-align: center;
+}
+
+.confirmation .lead {
+  max-width: 30rem;
+  color: var(--text-muted);
+}
+
+.confirmation .ticket {
+  width: 100%;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.confirmation .actions {
+  justify-content: center;
+}
+
+/* On a phone each action gets the full width, so it is easy to tap. */
+@media (max-width: 560px) {
+  .confirmation .actions {
+    width: 100%;
+    flex-direction: column;
+  }
+}
+
+/* Seven date buttons must fit across a phone, so everything gets a little smaller. */
+@media (max-width: 480px) {
+  .date-picker {
+    gap: 0.3rem;
+  }
+
+  .date-chip {
+    padding: 0.5rem 0;
+  }
+
+  .date-chip-weekday,
+  .date-chip-month {
+    font-size: 0.66rem;
+  }
+
+  .date-chip-day {
+    font-size: 1.3rem;
+  }
+
+  /* The chosen date and time are already listed in the details card. */
+  .step-hint {
+    display: none;
+  }
+}
