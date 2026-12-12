@@ -54,8 +54,11 @@ same moment.
 
 **For the owner (login required)**
 
-- Dashboard of appointments grouped by day: everything upcoming, or one date; filter by
-  status; search by name, phone number or booking code.
+- Dashboard with one day in focus at the top (today, or a chosen date): the dial with a peg
+  for every visit, the next visit in large type, and the day's counts.
+- Below it an agenda grouped by day: everything upcoming, or one date; filter by status;
+  search by name, phone number or booking code. Today's list has a "now" line and the next
+  visit is marked.
 - Mark an appointment completed (only after it has started) or cancel it (after confirming).
 - Settings: business name, slot length, opening hours for each weekday, holidays. The number
   of slots per day updates while typing, and the page shows when there are unsaved changes.
@@ -270,7 +273,7 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**144 automated tests: 71 server, 73 client.**
+**149 automated tests: 71 server, 78 client.**
 
 | File                                | Kind      | What it checks                                                                                                  |
 | ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -283,11 +286,12 @@ to run on a database whose name does not end in `_test`).
 | `client/src/components/*.test.tsx`  | component | `SlotGrid`, `BookingForm` and `ConfirmationCard` behave correctly when used like a person would                 |
 
 **Browser testing.** Every workflow was also walked through in a real browser (headless
-Chrome driven by a script) against the running app, 38 checks in total: the 3D dial (it is
+Chrome driven by a script) against the running app, 42 checks in total: the 3D dial (it is
 drawn, hovering a peg names its time, clicking a peg chooses that time), booking, the
 confirmation card (one card, opened, focus on its heading), form validation, the "slot just taken" case with two competing bookings, the calendar link (it must
 not contain personal details), lookup and cancel with the confirmation dialog, owner login and
-logout, dashboard actions, search and filters, dark theme, settings validation and saving, the
+logout, the dashboard banner (its counts and next visit must match the agenda, one "now"
+line), dashboard actions, search and filters, dark theme, settings validation and saving, the
 not-found page, and the phone layout with its bottom tab bar. The screenshots below come from
 that run, which used its own throwaway database with sample data only. The script is not part
 of this repository.
@@ -411,6 +415,10 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
   `1fr` (plain `height: auto` cannot be animated). The open state is the default and the
   animation only describes where it starts, so if animations are off the card is simply open.
   Keyboard focus moves to the card's heading, so a screen reader announces the result.
+- **The owner's dial is the same component with different data.** For customers a standing
+  peg is a free time; for the owner it is a visit. Only the small mapping function differs
+  (`toDialSlots` and `toScheduleDialSlots` in `utils/dial.ts`), so the 3D code is not copied.
+  The peg positions come from the public slots endpoint, the visits from the owner's list.
 - **Out-of-date answers are ignored.** If a customer clicks two dates quickly, the slots of
   the first date can arrive last. The booking page remembers which date it asked for most
   recently and drops any other answer.
