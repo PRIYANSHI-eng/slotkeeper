@@ -475,24 +475,55 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 
 ## AI development experience (Code0)
 
-<!--
-  TODO before submitting: write this section yourself, from what you really did.
-  Keep notes in docs/code0-log.md while you work, then summarise them here.
-  Only describe activities that actually happened.
--->
+**Short version:** I could not use Code0 for this project. I installed the extension and
+created my Frigga account, but signing in from VS Code failed every time, so the Code0
+features never opened. I used Claude Code directly as my AI coding agent instead. Everything
+below describes what really happened.
 
-_To be completed - see [docs/code0-log.md](docs/code0-log.md)._
+### What happened with Code0
 
-**Tools used:** _TODO: Code0 VS Code extension (agent: ...), and any other AI tool used._
+| When (12 December 2026, IST) | What I did                                                                                    | Result                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| about 3:50 PM                | Installed the extension with `code --install-extension frigga.code0`                          | CodeZero v2.3.2 installed                                                                      |
+| about 4 PM                   | Opened CodeZero in VS Code and started sign-in. My email had no account, so I created one     | Account created; the login in the browser succeeded                                            |
+| after that                   | Went back to VS Code                                                                          | VS Code showed an error about the sign-in token and stayed signed out                          |
+| until about 10 PM            | Signed out, closed the old browser tabs and tried again, several times, with waits in between | Each time: `CodeZero sign-in failed: Token exchange failed (429).` (429 = "too many requests") |
 
-**How I used Code0 overall:** _TODO (2-4 sentences)._
+Because sign-in never completed, I could not add the repository, open the Code Graph or use
+the chat, so I have no Code0 activities to describe. I would rather say that than invent
+them. The details are in [docs/code0-log.md](docs/code0-log.md). If sign-in starts working, I
+will do the Code0 activities and add them here as a new commit.
 
-**Specific tasks where I used Code0:**
+### What I used instead
 
-| #   | Task   | How Code0 helped | What I verified myself | Outcome |
-| --- | ------ | ---------------- | ---------------------- | ------- |
-| 1   | _TODO_ |                  |                        |         |
-| 2   | _TODO_ |                  |                        |         |
-| 3   | _TODO_ |                  |                        |         |
+**Tool:** Claude Code (Anthropic's coding agent). It is one of the agents Code0 itself can
+drive, so the way of working is close to what the task intended, without Code0's code graph
+and repository index.
 
-**Honest feedback on Code0:** _TODO: what worked well, what did not._
+**How we worked:** I chose the problem (appointment booking with no double bookings), the
+stack options (TypeScript on both sides, a local MongoDB) and the rules: a plan before any
+code, small commits on a branch, tests for the main workflows, and code simple enough for me
+to explain. Claude Code wrote the code and the tests from that. I used the running app in
+the browser, gave feedback, and decided what stayed.
+
+### Specific tasks where I used the AI agent
+
+| #   | Task                              | How the AI agent helped                                                                                                | What I did and checked myself                                                                                                                          | Outcome                                                                                              |
+| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| 1   | Planning the application          | Proposed project ideas, the data model, the API list and the rule that stops two people booking the same time          | Chose appointment booking from the ideas, chose TypeScript and a local database, and approved the plan before any code was written                     | The structure described in this README                                                               |
+| 2   | Booking page and the 3D day dial  | Built the booking flow, then redesigned it around a three.js dial when I asked for 3D                                  | Rejected the first design as too generic and asked for three.js. Made bookings by hand in the running app to see the dial, the times and the form work | The booking page in the screenshots                                                                  |
+| 3   | Confirmation card                 | Rebuilt the confirmation from a side panel into one card that opens                                                    | Asked for the change after seeing the side panel, then made a booking and checked the card                                                             | The confirmation card in the screenshots                                                             |
+| 4   | Owner dashboard and settings      | Rebuilt both pages twice: first as a banner and a plain list, then with the same stage as the booking page, and motion | Logged in as the owner, rejected the first version as not good enough, asked for animation, and approved the second version in the browser             | The dashboard and settings pages in the screenshots                                                  |
+| 5   | Tests and the browser walkthrough | Wrote the 159 automated tests and a scripted run of every workflow in headless Chrome (45 checks), and ran them        | Set the requirement that the main workflows must be tested and that I am told exactly what was and was not checked                                     | See [Testing](#testing); what is not covered is listed under [Known limitations](#known-limitations) |
+
+### Honest feedback on Code0
+
+- **What worked:** installing the extension took one command, and creating the account in the
+  browser was quick.
+- **What did not work:** sign-in from VS Code. After the first error I could not tell whether
+  the problem was my account, my network or the server, and the 429 message does not say how
+  long to wait before trying again.
+- **What would have helped:** a message that says when to retry, and a way to check from
+  inside VS Code whether the account is ready.
+- I cannot give feedback on the Code Graph, Feature Mapping or the chat, because I never got
+  past sign-in.
