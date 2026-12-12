@@ -95,15 +95,23 @@ export function formatDayHeading(date: string): string {
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
-const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+// "en-GB" with a 23-hour cycle writes times as "14:05", which is easy to split.
+const clockFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: BUSINESS_TIME_ZONE,
   hour: '2-digit',
+  minute: '2-digit',
   hourCycle: 'h23',
 });
 
+/** Minutes after midnight, in business time: 10:30 am -> 630. Places a time on the dial. */
+export function minuteOfBusinessDay(isoDateTime: string): number {
+  const [hours, minutes] = clockFormatter.format(new Date(isoDateTime)).split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
 /** Which part of the day a moment falls in, in business time. Used to group slots. */
 export function getDayPart(isoDateTime: string): DayPart {
-  const hour = Number(hourFormatter.format(new Date(isoDateTime)));
+  const hour = Math.floor(minuteOfBusinessDay(isoDateTime) / 60);
 
   if (hour < 12) return 'morning';
   if (hour < 17) return 'afternoon';
