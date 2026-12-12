@@ -45,8 +45,9 @@ same moment.
 - See the next 14 days; closed days and holidays cannot be picked.
 - See every slot of a day, grouped into morning, afternoon and evening; taken and past slots
   are shown but disabled.
-- Book with name and mobile number, and get an 8-character booking code on a ticket with a
-  "Copy code" button and an "Add to Google Calendar" link.
+- Book with name and mobile number. The page then becomes one confirmation card: the booked
+  time on the dial and in large type, then the card opens to show the name, the 8-character
+  booking code with a "Copy code" button, and an "Add to Google Calendar" link.
 - Find a booking again with booking code + mobile number, and cancel it (after confirming).
 - Optional "remember my name and number on this device", so the next booking is faster.
 - Clear messages when something is wrong, including "that slot was just taken".
@@ -269,7 +270,7 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**138 automated tests: 71 server, 67 client.**
+**144 automated tests: 71 server, 73 client.**
 
 | File                                | Kind      | What it checks                                                                                                  |
 | ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -279,12 +280,12 @@ to run on a database whose name does not end in `_test`).
 | `server/tests/admin.api.test.ts`    | API + DB  | login, token required, list and filters, status rules, settings validation                                      |
 | `client/src/utils/*.test.ts`        | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details     |
 | `client/src/three/dialMath.test.ts` | unit      | where a time sits on the clock face, 12- or 24-hour face, peg size, smoothing, shortest turn                    |
-| `client/src/components/*.test.tsx`  | component | `SlotGrid` and `BookingForm` behave correctly when used like a person would                                     |
+| `client/src/components/*.test.tsx`  | component | `SlotGrid`, `BookingForm` and `ConfirmationCard` behave correctly when used like a person would                 |
 
 **Browser testing.** Every workflow was also walked through in a real browser (headless
-Chrome driven by a script) against the running app, 36 checks in total: the 3D dial (it is
-drawn, hovering a peg names its time, clicking a peg chooses that time), booking, form
-validation, the "slot just taken" case with two competing bookings, the calendar link (it must
+Chrome driven by a script) against the running app, 38 checks in total: the 3D dial (it is
+drawn, hovering a peg names its time, clicking a peg chooses that time), booking, the
+confirmation card (one card, opened, focus on its heading), form validation, the "slot just taken" case with two competing bookings, the calendar link (it must
 not contain personal details), lookup and cancel with the confirmation dialog, owner login and
 logout, dashboard actions, search and filters, dark theme, settings validation and saving, the
 not-found page, and the phone layout with its bottom tab bar. The screenshots below come from
@@ -405,6 +406,11 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 - **Dashboard search and status filter run in the browser.** The list is loaded once per view,
   so the totals at the top always describe the whole view and typing in the search box needs
   no request. The cost: it only works because the list is capped (see limitations).
+- **The confirmation is one card that opens.** After booking, the two-column page is replaced
+  by a single card. Its lower part opens with a CSS animation of a grid row from `0fr` to
+  `1fr` (plain `height: auto` cannot be animated). The open state is the default and the
+  animation only describes where it starts, so if animations are off the card is simply open.
+  Keyboard focus moves to the card's heading, so a screen reader announces the result.
 - **Out-of-date answers are ignored.** If a customer clicks two dates quickly, the slots of
   the first date can arrive last. The booking page remembers which date it asked for most
   recently and drops any other answer.
