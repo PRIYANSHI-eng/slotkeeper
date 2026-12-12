@@ -61,6 +61,13 @@ same moment.
 
 **Design**
 
+- The booking page shows the day as a 3D clock dial (three.js). Every time is a peg standing
+  where the hour hand would point: free times stand up, taken times lie flat, the chosen time
+  is the tall yellow one. The post in the middle works like a sundial: its shadow points at
+  the chosen time, or at the current time before one is chosen. Pegs can be clicked.
+- The dial is an extra view, not the only control. The normal time buttons below it do the
+  same job and are what keyboard and screen reader users get; the dial is hidden from screen
+  readers.
 - Light and dark theme. It follows the device setting first; the choice is then remembered.
 - Works from phone to desktop. On phones the navigation becomes a tab bar at the bottom.
 - Usable with a keyboard and a screen reader: real buttons and labels, visible focus rings,
@@ -80,7 +87,7 @@ same moment.
 | Part       | Technology                                                         |
 | ---------- | ------------------------------------------------------------------ |
 | Frontend   | React 19, TypeScript, React Router, Vite, plain CSS                |
-| Design     | CSS variables (design tokens), `lucide-react` icons, bundled fonts |
+| Design     | three.js (3D dial), CSS variables, `lucide-react` icons, Archivo   |
 | Backend    | Node.js 22, Express 5, TypeScript                                  |
 | Database   | MongoDB with Mongoose                                              |
 | Validation | Zod (server), small hand-written checks (browser)                  |
@@ -146,9 +153,12 @@ slotkeeper/
     └── src/
         ├── api/                fetch wrapper, typed API calls
         ├── auth/               login state, route guard
-        ├── components/         DatePicker, SlotGrid, BookingForm, ...
+        ├── components/         DatePicker, SlotGrid, BookingForm, DayDial, ...
+        ├── hooks/              small React hooks (current time in IST)
         ├── pages/              Booking, My booking, Owner login, Dashboard, Settings
-        └── utils/              date formatting, form validation
+        ├── styles/             design tokens and one CSS file per area
+        ├── three/              the 3D dial: dialMath.ts (pure maths), dayDial.ts (scene)
+        └── utils/              date formatting, form validation, slots -> dial pegs
 ```
 
 **Data model**
@@ -259,19 +269,21 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**118 automated tests: 71 server, 47 client.**
+**138 automated tests: 71 server, 67 client.**
 
-| File                               | Kind      | What it checks                                                                                                  |
-| ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
-| `server/tests/time.test.ts`        | unit      | IST <-> UTC conversion, date and time validation                                                                |
-| `server/tests/slots.test.ts`       | unit      | slot generation, closed days, holidays, overlaps, past slots, booking window                                    |
-| `server/tests/booking.api.test.ts` | API + DB  | slots, booking, validation, **5 simultaneous bookings -> exactly 1 succeeds**, lookup, cancel, slot freed again |
-| `server/tests/admin.api.test.ts`   | API + DB  | login, token required, list and filters, status rules, settings validation                                      |
-| `client/src/utils/*.test.ts`       | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details     |
-| `client/src/components/*.test.tsx` | component | `SlotGrid` and `BookingForm` behave correctly when used like a person would                                     |
+| File                                | Kind      | What it checks                                                                                                  |
+| ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------- |
+| `server/tests/time.test.ts`         | unit      | IST <-> UTC conversion, date and time validation                                                                |
+| `server/tests/slots.test.ts`        | unit      | slot generation, closed days, holidays, overlaps, past slots, booking window                                    |
+| `server/tests/booking.api.test.ts`  | API + DB  | slots, booking, validation, **5 simultaneous bookings -> exactly 1 succeeds**, lookup, cancel, slot freed again |
+| `server/tests/admin.api.test.ts`    | API + DB  | login, token required, list and filters, status rules, settings validation                                      |
+| `client/src/utils/*.test.ts`        | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details     |
+| `client/src/three/dialMath.test.ts` | unit      | where a time sits on the clock face, 12- or 24-hour face, peg size, smoothing, shortest turn                    |
+| `client/src/components/*.test.tsx`  | component | `SlotGrid` and `BookingForm` behave correctly when used like a person would                                     |
 
 **Browser testing.** Every workflow was also walked through in a real browser (headless
-Chrome driven by a script) against the running app, 32 checks in total: booking, form
+Chrome driven by a script) against the running app, 36 checks in total: the 3D dial (it is
+drawn, hovering a peg names its time, clicking a peg chooses that time), booking, form
 validation, the "slot just taken" case with two competing bookings, the calendar link (it must
 not contain personal details), lookup and cancel with the confirmation dialog, owner login and
 logout, dashboard actions, search and filters, dark theme, settings validation and saving, the
@@ -284,7 +296,9 @@ unique index and running it again: 3 of the 5 simultaneous requests then succeed
 slot and the test failed. With the index back, exactly 1 succeeds. So the test fails when the
 protection is missing, which is what a useful test should do.
 
-**Not tested automatically:** the page components (`BookingPage`, `DashboardPage`,
+**Not tested automatically:** the 3D scene itself (`client/src/three/dayDial.ts`) has no
+automated test, because the test environment has no WebGL; only its maths is unit-tested, and
+the scene was checked in Chrome only (not Firefox, Safari or a real phone). The page components (`BookingPage`, `DashboardPage`,
 `SettingsPage`), the confirmation dialog and the theme switch have no automated tests in this
 repository; they were checked in the browser only. Screen readers were not tested by hand. The GitHub
 Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of writing.
@@ -372,8 +386,22 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 - **Design tokens as CSS variables.** Every colour, font, radius and shadow is a variable in
   `client/src/styles/tokens.css`. The dark theme is a second set of values for the same names,
   switched by one attribute on `<html>`, so no component contains theme logic.
-- **Two small UI dependencies only.** `lucide-react` for icons and `@fontsource` for the two
-  fonts. The fonts are bundled with the app, so no visitor data goes to a font server.
+- **One typeface, bundled.** Archivo is a variable font, so headings and big numbers use its
+  wide cut and body text its normal cut from the same file. It ships with the app
+  (`@fontsource-variable/archivo`), so no visitor data goes to a font server.
+- **Plain three.js, loaded only when needed.** The dial is written with three.js directly (no
+  React wrapper library), so every object in the scene is visible in one file. three.js is
+  large, so it is loaded with a dynamic `import()` as its own file; the page and the booking
+  buttons work before it arrives and still work if it never does.
+- **Dial maths is separate from the 3D code.** `dialMath.ts` only does arithmetic (time ->
+  angle -> position), so it can be unit-tested without a graphics card. `dayDial.ts` builds
+  the scene from those numbers.
+- **The dial draws only when something moves.** There is no permanent animation loop. A frame
+  is requested when a peg is rising, the shadow is turning or the canvas changes size, and the
+  loop stops when everything has reached its target. An idle page uses no GPU time.
+- **Picking a peg without a raycaster.** Each peg's position is projected to screen pixels and
+  the nearest one within 30 px of the mouse wins. That is a few lines of arithmetic and gives
+  small pegs a comfortable click area.
 - **Dashboard search and status filter run in the browser.** The list is loaded once per view,
   so the totals at the top always describe the whole view and typing in the search box needs
   no request. The cost: it only works because the list is capped (see limitations).
@@ -399,6 +427,12 @@ Actions workflow in `.github/workflows/ci.yml` has not run yet at the time of wr
 - The dashboard list is capped at 200 appointments and has no pagination; search and the
   status filter only look at what was loaded.
 - The owner account is created by the seed script; there is no "change password" screen.
+- The 3D dial needs WebGL. Without it the stage shows only the text; booking still works
+  through the buttons. This fallback path was not tested on a device without WebGL.
+- three.js adds a separate JavaScript file of about 540 kB (135 kB gzipped), loaded after the
+  page. The rest of the app is about 306 kB (96 kB gzipped).
+- On touch screens the pegs are small; the dial was not tested on a real phone, only in a
+  phone-sized browser window.
 
 ## What I would improve next
 
