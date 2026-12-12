@@ -68,12 +68,18 @@
   --shadow-sm: 0 1px 2px rgb(21 24 33 / 6%);
   --shadow-md: 0 1px 2px rgb(21 24 33 / 5%);
   --shadow-lg: 0 4px 8px rgb(21 24 33 / 6%), 0 20px 48px rgb(21 24 33 / 16%);
+  /* A card under the mouse */
+  --shadow-hover: 0 2px 4px rgb(21 24 33 / 5%), 0 10px 24px rgb(21 24 33 / 10%);
 
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 28px;
   --radius-pill: 999px;
+
+  /* How things move. Arriving: fast, then a gentle stop. Travelling: gentle at both ends. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   --header-height: 4rem;
   --tabbar-height: 0rem;
@@ -122,6 +128,7 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-md: 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-lg: 0 4px 8px rgb(0 0 0 / 30%), 0 20px 48px rgb(0 0 0 / 50%);
+  --shadow-hover: 0 2px 4px rgb(0 0 0 / 30%), 0 10px 24px rgb(0 0 0 / 40%);
 }
 
 /* On phones the navigation becomes a bar at the bottom of the screen. */

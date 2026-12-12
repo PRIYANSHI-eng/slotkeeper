@@ -71,201 +71,100 @@
   }
 }
 
-/* ---------- Dashboard ---------- */
-.heading-row > div {
+/* ---------- Owner pages: two halves, like the booking page ---------- */
+/* The stage itself (.stage, .stage-top, .stage-readout, .stage-time) is styled in booking.css. */
+.board {
   display: grid;
-  gap: 0.4rem;
+  gap: 1.5rem;
+  align-items: start;
 }
 
-.heading-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-/* ---------- Dashboard: the day in focus ---------- */
-.today {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 1fr) auto;
-  grid-template-areas:
-    'top dial tally'
-    'next dial tally';
-  min-height: 20rem;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--stage);
-  color: var(--on-stage);
-  /* Lets the type inside be sized from the banner's own width (the cqi unit below). */
-  container-type: inline-size;
-}
-
-.today-top {
-  grid-area: top;
-  padding: 2rem 0 0 2.25rem;
-}
-
-.today-top h1 {
-  font-size: clamp(1.6rem, 3cqi, 2.25rem);
-}
-
-.today .dial {
-  grid-area: dial;
-  /* Runs on under the counts, so the dial's long shadow is not cut off beside them. */
-  margin-right: -6rem;
-}
-
-.today-next {
-  grid-area: next;
-  align-self: end;
+.board-main {
   min-width: 0;
-  padding: 0 0 2rem 2.25rem;
 }
 
-.today-date,
-.today-label,
-.today-detail,
-.today-tally dt {
-  font-weight: 550;
-  color: var(--stage-muted);
+@media (min-width: 960px) {
+  .board {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
 }
 
-/* A sentence such as "No more visits today". */
-.today-headline {
-  font-size: clamp(1.6rem, 3.4cqi, 2.6rem);
-  font-weight: 750;
-  font-stretch: var(--wide);
+/* When the page opens, the words on the stage arrive first, top then bottom. */
+.board .stage-top,
+.board .stage-readout {
+  animation: rise-in 0.5s var(--ease-out) backwards;
+}
+
+.board .stage-readout {
+  animation-delay: 0.12s;
+}
+
+/* A short sentence such as "No more visits" or "Closed", where there is no time to show. */
+.stage-time.is-sentence {
+  font-size: clamp(1.9rem, 10cqi, 3.25rem);
   line-height: 1.15;
+  white-space: normal;
 }
 
-/* A time such as "2:30 pm" is the largest thing on the page. */
-.today-headline.is-clock {
-  font-size: clamp(3rem, 7cqi, 5.25rem);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.today-headline small {
-  font-size: 0.36em;
-  font-weight: 650;
-  letter-spacing: 0;
-}
-
-/* Keeps its height when empty, so the banner does not jump when a name appears. */
-.today-detail {
+/* Keeps its height when empty, so the stage does not jump when a name appears. */
+.board .stage-note {
   min-height: 1.6em;
-  margin-top: 0.35rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The day's counts: plain numbers, no boxes. */
-.today-tally {
-  grid-area: tally;
-  align-self: end;
-  /* Positioned, so it is drawn above the dial that runs under it. */
-  position: relative;
-  display: grid;
-  gap: 0.6rem;
-  padding: 2rem 2.25rem 2rem 1rem;
-}
-
-/* The label comes first in the HTML (as a list of terms must), the number first on screen. */
-.today-tally div {
+/* How much of the day is done. The bar is filled by scaling it from the left. */
+.day-progress {
   display: flex;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 0.6rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--stage-muted);
 }
 
-.today-tally dd {
-  min-width: 2ch;
-  font-size: 1.75rem;
-  font-weight: 700;
-  font-stretch: var(--wide);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  text-align: right;
+.day-progress-bar {
+  flex: 0 1 9rem;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 22%);
 }
 
-@media (max-width: 760px) {
-  .today {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'top'
-      'dial'
-      'next'
-      'tally';
-    grid-template-rows: auto 13rem auto auto;
-    min-height: 0;
-  }
+.day-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--on-stage);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-out);
+  animation: grow-x 0.7s var(--ease-out) 0.35s backwards;
+}
 
-  .today .dial {
-    margin-right: 0;
-  }
-
-  .today-top {
-    padding: 1.25rem 1.25rem 0;
-  }
-
-  .today-next {
-    padding: 0 1.25rem;
-  }
-
-  .today-tally {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    padding: 1rem 1.25rem 1.25rem;
-  }
-
-  .today-tally dd {
-    min-width: 0;
-    font-size: 1.4rem;
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
   }
 }
 
-/* ---------- Dashboard: filters ---------- */
-.filters {
+/* ---------- Dashboard: search and view ---------- */
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
+  gap: 0.6rem;
 }
 
-.filters select,
-.filters input[type='date'] {
+.toolbar input[type='date'] {
   width: auto;
   min-height: 2.75rem;
 }
 
-.inline-field {
-  display: grid;
-  gap: 0.3rem;
-  font-size: 0.8rem;
-  font-weight: 650;
-  color: var(--text-muted);
-}
-
-/* The small label text must not shrink the control inside it. */
-.inline-field input,
-.inline-field select {
-  min-width: 10rem;
-  min-height: 2.75rem;
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--text);
-}
-
 .search-field {
   position: relative;
-  flex: 1 1 14rem;
+  flex: 1 1 11rem;
 }
 
 .search-field svg {
@@ -282,23 +181,97 @@
   padding-left: 2.5rem;
 }
 
-/* ---------- Dashboard: the agenda ---------- */
+.toolbar .icon-button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+/* The refresh arrows turn while the list is loading. */
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Dashboard: the counts, which are also the status filter ---------- */
+.status-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.75rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+/*
+ * One white pill, a quarter of the row wide, sits under the chosen tab.
+ * translateX(100%) moves it by its own width, so tab 2 is 200% and so on.
+ */
+.status-tabs-pill {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  width: calc((100% - 0.5rem) / 4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--active) * 100%));
+  transition: transform 0.24s var(--ease-in-out);
+}
+
+.status-tabs button {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  padding: 0.5rem 0.85rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.status-tabs button strong {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.status-tabs button:hover,
+.status-tabs button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+/* ---------- Dashboard: the list, along a time line ---------- */
 .day-group {
-  margin-top: 2.25rem;
+  margin-top: 2rem;
 }
 
 .day-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.6rem;
-  padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--border-strong);
+  gap: 0.25rem 0.6rem;
 }
 
 .day-heading h2 {
-  font-stretch: var(--wide);
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  font-stretch: var(--wide);
 }
 
 .day-relative {
@@ -317,225 +290,451 @@
   white-space: nowrap;
 }
 
-/* One line per appointment, separated by thin rules like a printed day sheet. */
-.appointment-row {
+/* --rail is the room on the left for the line that the visits hang on. */
+.agenda {
+  --rail: 1.6rem;
+
+  position: relative;
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1.1fr) minmax(0, 1.3fr) auto 10.5rem;
-  grid-template-areas: 'time customer note meta actions';
-  align-items: center;
-  gap: 1.25rem;
-  padding: 0.9rem 0.85rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding-left: var(--rail);
 }
 
-.appointment-row:hover {
-  background: var(--surface);
+.agenda::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0.3rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--border-strong);
 }
 
-/* The next visit carries the same yellow as its peg on the dial. */
-.appointment-row.is-next {
+.visit {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    'time who status'
+    'time who actions';
+  grid-template-rows: auto 1fr;
+  gap: 0.5rem 1rem;
+  padding: 0.95rem 1rem 0.95rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  transition:
+    transform 0.15s var(--ease-out),
+    box-shadow 0.15s,
+    border-color 0.15s;
+  /* The cards arrive one after another; from the ninth on they come together. */
+  animation: rise-in 0.35s var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i), 8) * 45ms);
+}
+
+/* Each card has a dot on the line. Its colour says the same as the peg on the dial. */
+.visit::before {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  left: calc(0.3rem + 1px - var(--rail) - 0.4rem);
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.visit.is-completed::before {
+  background: var(--text-faint);
+}
+
+.visit.is-cancelled::before {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--border-strong);
+}
+
+.visit.is-next::before {
+  background: var(--selected);
+}
+
+/* A card under the mouse, or whose peg is under the mouse, lifts a little. */
+.visit:hover,
+.visit.is-pointed {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* The next visit carries the same yellow as its peg. */
+.visit.is-next {
+  border-color: var(--selected);
   box-shadow: inset 4px 0 0 var(--selected);
 }
 
-.appointment-row.is-cancelled .appointment-time,
-.appointment-row.is-cancelled .appointment-name,
-.appointment-row.is-cancelled .appointment-note {
-  opacity: 0.55;
+.visit.is-next:hover,
+.visit.is-next.is-pointed {
+  box-shadow:
+    inset 4px 0 0 var(--selected),
+    var(--shadow-hover);
 }
 
-.appointment-time {
+/* A cancelled visit is an outline: the slot is free again. */
+.visit.is-cancelled {
+  border: 1px dashed var(--border-strong);
+  background: none;
+}
+
+.visit.is-cancelled .visit-time,
+.visit.is-cancelled .visit-who {
+  opacity: 0.6;
+}
+
+.visit-time {
   grid-area: time;
   display: grid;
+  align-content: start;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
-.appointment-time strong {
+.visit-time strong {
   font-size: 1.1rem;
   font-weight: 700;
   font-stretch: var(--wide);
+  white-space: nowrap;
 }
 
-.appointment-time span {
+.visit-time span {
   font-size: 0.8rem;
   color: var(--text-muted);
 }
 
-.appointment-name {
-  grid-area: customer;
+.visit-who {
+  grid-area: who;
   display: grid;
+  align-content: start;
+  gap: 0.1rem;
   min-width: 0;
   line-height: 1.35;
 }
 
-.appointment-name strong {
+.visit-who strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.appointment-name a {
-  justify-self: start;
+.visit-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.85rem;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
-.appointment-note {
-  grid-area: note;
-  overflow: hidden;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.appointment-meta {
-  grid-area: meta;
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
+.visit-contact a {
+  color: inherit;
 }
 
 .booking-ref {
-  font-size: 0.85rem;
   letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.visit-note {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
 }
 
-.row-actions {
+.visit .badge {
+  grid-area: status;
+  justify-self: end;
+  align-self: start;
+  animation: pop 0.3s var(--ease-out) backwards;
+}
+
+/* Something that has just changed arrives a little small and settles: a status, the saved tick. */
+.pop {
+  animation: pop 0.3s var(--ease-out) backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.visit-actions {
   grid-area: actions;
   display: flex;
   justify-content: flex-end;
+  align-self: end;
   gap: 0.4rem;
 }
 
-/* Where the day has got to: the words, then a yellow line across the list. */
-.now-line {
+.visit-actions:empty {
+  display: none;
+}
+
+/* Where the day has got to: a yellow dot on the line, the time, and a rule across the list. */
+.now-marker {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4rem 0 0.4rem 0.85rem;
-  border-bottom: 1px solid var(--border);
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent);
 }
 
-.now-line::after {
+.now-marker::after {
   content: '';
   flex: 1;
   height: 2px;
+  border-radius: 1px;
   background: var(--selected);
 }
 
+.now-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(0.3rem + 1px - var(--rail) - 0.4rem);
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: -0.4rem;
+  border-radius: 50%;
+  background: var(--selected);
+}
+
+/* A ring spreads out from the dot and fades: the one thing on the page that moves by itself. */
+.now-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--selected);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
 .row-skeleton {
-  height: 4.25rem;
+  height: 5rem;
+  border-radius: var(--radius-lg);
 }
 
 .row-skeleton + .row-skeleton {
-  margin-top: 0.5rem;
-}
-
-@media (max-width: 900px) {
-  .appointment-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'time meta'
-      'customer customer'
-      'note note'
-      'actions actions';
-    gap: 0.5rem 1rem;
-    padding: 0.9rem 0.25rem 0.9rem 0.85rem;
-  }
-
-  .appointment-time {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .appointment-note:empty,
-  .row-actions:empty {
-    display: none;
-  }
-
-  .row-actions {
-    justify-content: flex-start;
-  }
+  margin-top: 0.6rem;
 }
 
 @media (max-width: 560px) {
-  .day-heading {
-    flex-wrap: wrap;
+  .status-tabs button {
+    padding: 0.45rem 0.55rem 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  .status-tabs button strong {
+    font-size: 1.2rem;
   }
 
   .day-heading h2 {
     font-size: 1.1rem;
   }
 
-  /* "2:00 pm to 2:30 pm" stays on one line beside the status. */
-  .appointment-time {
-    white-space: nowrap;
+  /* The time goes on top, beside the status, and the rest runs the full width below. */
+  .visit {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time status'
+      'who who'
+      'actions actions';
+    grid-template-rows: auto;
   }
 
-  /* The code can still be searched for; on a phone the row has no room to show it. */
-  .booking-ref {
-    display: none;
+  .visit-time {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .visit-actions {
+    justify-content: flex-start;
   }
 }
 
-/* ---------- Settings ---------- */
-/* Each group of settings is a band across the page, divided by a thin rule. */
-.settings-section {
+/* ---------- Settings: the stage ---------- */
+/* Seven small buttons on the stage choose which weekday the dial shows. */
+.week-strip {
   display: grid;
-  gap: 1.25rem;
-  padding: 2rem 0;
-  border-top: 1px solid var(--border);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 1.1rem;
 }
 
-form.stack {
-  gap: 0;
+.week-strip button {
+  min-height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 14%);
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--on-stage);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.09s;
 }
 
-.section-intro {
+.week-strip button:hover {
+  background: rgb(255 255 255 / 26%);
+}
+
+.week-strip button:active {
+  transform: scale(0.96);
+}
+
+/* A closed day is only an outline. */
+.week-strip button.is-closed {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%);
+  color: var(--stage-muted);
+}
+
+.week-strip button[aria-pressed='true'] {
+  background: var(--selected);
+  box-shadow: none;
+  color: var(--on-selected);
+}
+
+/* The usual blue focus ring cannot be seen on the blue stage. */
+.week-strip button:focus-visible {
+  outline-color: var(--on-stage);
+}
+
+/* ---------- Settings: the form ---------- */
+/* Slot length: radio buttons drawn as tiles, like the times on the booking page. */
+.choice-tiles {
   display: grid;
-  align-content: start;
-  gap: 0.3rem;
+  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.section-intro p {
+.choice-tiles legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
   font-size: 0.9rem;
-  color: var(--text-muted);
+  font-weight: 650;
 }
 
-@media (min-width: 860px) {
-  .settings-section {
-    grid-template-columns: 15rem minmax(0, 1fr);
-    gap: 2.5rem;
-  }
+.choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0.55rem 0.4rem 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.09s;
+}
+
+.choice strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.choice:active {
+  transform: scale(0.97);
+}
+
+.choice.selected,
+.choice.selected strong {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+/*
+ * The real radio button stays in the page, so the keyboard and screen readers
+ * can use it, but it is made too small and too clear to see.
+ */
+.choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+
+/* So the tile shows the focus ring for it. */
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .hours {
   display: grid;
+  gap: 0.25rem;
 }
 
 .hours-row {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    'day times count'
+    'bar bar bar';
   align-items: center;
-  gap: 0.5rem 1rem;
-  min-height: 3.75rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--border);
+  gap: 0.55rem 1rem;
+  padding: 0.6rem 0.9rem 0.8rem;
+  border-radius: var(--radius-lg);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
 }
 
-.hours-row:last-child {
-  border-bottom: 0;
+/* The day on the stage: a white card with the yellow edge. */
+.hours-row.is-previewed {
+  background: var(--surface);
+  box-shadow: inset 4px 0 0 var(--selected);
+}
+
+.hours-row .switch {
+  grid-area: day;
 }
 
 .hours-times {
+  grid-area: times;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -547,37 +746,71 @@ form.stack {
   min-height: 2.5rem;
 }
 
+.hours-closed {
+  grid-area: times;
+  /* As tall as the time boxes, so a row keeps its height when the day is switched off. */
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--text-muted);
+}
+
 .hours-count {
+  grid-area: count;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
+/*
+ * The bar is a whole day, midnight to midnight, with a faint mark every six hours.
+ * The blue part is as wide as the bar and is then moved and squeezed into the open
+ * hours with transform, so it glides when a time changes.
+ */
+.hours-bar {
+  grid-area: bar;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(to right, var(--border-strong) 1px, transparent 1px) 0 0 / 25% 100%,
+    var(--surface-2);
+}
+
+.hours-bar span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-in-out);
+}
+
 .hours-row .field-error {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 560px) {
   .hours-row {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .hours-times {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .hours-row .field-error {
-    grid-column: 1 / -1;
+    grid-template-areas:
+      'day count'
+      'times times'
+      'bar bar';
   }
 }
 
 .holiday-add {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.6rem;
   margin-bottom: 1rem;
+}
+
+.holiday-add input {
+  width: auto;
+  min-width: 11rem;
+  min-height: 2.75rem;
 }
 
 .chip-list {
@@ -594,9 +827,8 @@ form.stack {
   align-items: center;
   gap: 0.3rem;
   padding: 0.3rem 0.35rem 0.3rem 0.85rem;
-  border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  background: var(--surface-2);
+  background: var(--surface);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -633,6 +865,12 @@ form.stack {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
+  transition: border-color 0.2s;
+}
+
+/* Unsaved changes: the bar takes the yellow edge. */
+.save-bar.is-dirty {
+  border-color: var(--selected);
 }
 
 .save-status {

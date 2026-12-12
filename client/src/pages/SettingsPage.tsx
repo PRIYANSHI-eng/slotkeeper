@@ -1,15 +1,26 @@
 import { CircleCheck, Plus, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { fetchSettings, saveSettings } from '../api/adminApi';
 import { ApiError, getErrorMessage, isUnauthorized, type FieldError } from '../api/http';
 import type { DayHours, Settings } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
+import { HoursPreview } from '../components/HoursPreview';
 import { TextField } from '../components/TextField';
 import { WEEKDAY_NAMES, formatDateString, todayInBusinessTime } from '../utils/format';
-import { countSlots } from '../utils/schedule';
+import { countSlots, openShare } from '../utils/schedule';
 
-/** The owner sets the business name, slot length, opening hours and holidays. */
+/** Today's weekday in business time: 0 is Sunday. A date at midnight UTC keeps its own weekday. */
+function weekdayToday(): number {
+  return new Date(`${todayInBusinessTime()}T00:00:00Z`).getUTCDay();
+}
+
+/**
+ * The owner sets the business name, slot length, opening hours and holidays.
+ *
+ * Two halves, like the booking page: the form, and a stage that previews one
+ * weekday on the dial with the values in the form, before they are saved.
+ */
 export function SettingsPage() {
   const { token, logout } = useAuth();
 
@@ -19,6 +30,8 @@ export function SettingsPage() {
   const [savedSettings, setSavedSettings] = useState<Settings | null>(null);
   const [allowedSlotMinutes, setAllowedSlotMinutes] = useState<number[]>([]);
   const [newHoliday, setNewHoliday] = useState('');
+  // The weekday shown on the stage: the row last used in the form, or picked on the stage.
+  const [previewDay, setPreviewDay] = useState(weekdayToday);
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,19 +133,27 @@ export function SettingsPage() {
   // Both objects have the same shape and key order, so comparing their JSON text is enough.
   const isDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings);
 
-  return (
-    <>
-      <div className="page-heading">
-        <h1>Settings</h1>
-        <p className="lead">Changes apply to new bookings. Existing bookings are not changed.</p>
-      </div>
+  const openDays = settings.weeklyHours.filter((entry) => entry.isOpen).length;
 
-      <form className="stack" onSubmit={handleSubmit} noValidate>
-        <section className="settings-section">
-          <div className="section-intro">
+  return (
+    <form className="board" onSubmit={handleSubmit} noValidate>
+      <HoursPreview
+        businessName={settings.businessName}
+        slotMinutes={settings.slotMinutes}
+        weeklyHours={settings.weeklyHours}
+        day={previewDay}
+        onPickDay={setPreviewDay}
+      />
+
+      <div className="board-main">
+        <p className="steps-intro">
+          Changes apply to new bookings. Existing bookings are not changed.
+        </p>
+
+        <section className="step">
+          <header className="step-header">
             <h2>Business</h2>
-            <p>The name customers see, and how long one appointment lasts.</p>
-          </div>
+          </header>
           <div className="form">
             <TextField
               label="Business name"
@@ -140,35 +161,56 @@ export function SettingsPage() {
               maxLength={60}
               onChange={(event) => update({ businessName: event.target.value })}
             />
-            <div className="field">
-              <label htmlFor="slot-minutes">Slot length</label>
-              <select
-                id="slot-minutes"
-                value={settings.slotMinutes}
-                onChange={(event) => update({ slotMinutes: Number(event.target.value) })}
-              >
-                {allowedSlotMinutes.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} minutes
-                  </option>
-                ))}
-              </select>
-            </div>
+
+            {/* Radio buttons drawn as tiles: the arrow keys move between them. */}
+            <fieldset className="choice-tiles">
+              <legend>Slot length</legend>
+              {allowedSlotMinutes.map((minutes) => (
+                <label
+                  key={minutes}
+                  className={minutes === settings.slotMinutes ? 'choice selected' : 'choice'}
+                >
+                  <input
+                    type="radio"
+                    name="slot-minutes"
+                    checked={minutes === settings.slotMinutes}
+                    onChange={() => update({ slotMinutes: minutes })}
+                  />
+                  <strong>{minutes}</strong>
+                  minutes
+                </label>
+              ))}
+            </fieldset>
           </div>
         </section>
 
-        <section className="settings-section">
-          <div className="section-intro">
+        <section className="step">
+          <header className="step-header">
             <h2>Opening hours</h2>
-            <p>Switch a day off to close it. The slot count updates as you type.</p>
-          </div>
+            <span className="step-hint">
+              Open {openDays} {openDays === 1 ? 'day' : 'days'} a week
+            </span>
+          </header>
           <div className="hours">
             {settings.weeklyHours.map((entry) => {
               const dayName = WEEKDAY_NAMES[entry.day];
               const slotCount = countSlots(entry.openTime, entry.closeTime, settings.slotMinutes);
+              // The bar shows the open hours inside a whole day, midnight to midnight.
+              const share = openShare(entry.openTime, entry.closeTime);
+              const barStyle: CSSProperties = {
+                transform: entry.isOpen
+                  ? `translateX(${share.start * 100}%) scaleX(${share.length})`
+                  : 'scaleX(0)',
+              };
 
               return (
-                <div key={entry.day} className="hours-row">
+                // Using a row (click or keyboard) shows that day on the stage.
+                <div
+                  key={entry.day}
+                  className={entry.day === previewDay ? 'hours-row is-previewed' : 'hours-row'}
+                  onClick={() => setPreviewDay(entry.day)}
+                  onFocus={() => setPreviewDay(entry.day)}
+                >
                   <label className="switch">
                     <input
                       type="checkbox"
@@ -203,12 +245,17 @@ export function SettingsPage() {
                       <span className="hours-count">
                         {slotCount} {slotCount === 1 ? 'slot' : 'slots'}
                       </span>
-                      {slotCount === 0 && (
-                        <p className="field-error">No slot fits between these times.</p>
-                      )}
                     </>
                   ) : (
-                    <span className="muted">Closed</span>
+                    <span className="hours-closed">Closed</span>
+                  )}
+
+                  <span className="hours-bar" aria-hidden>
+                    <span style={barStyle} />
+                  </span>
+
+                  {entry.isOpen && slotCount === 0 && (
+                    <p className="field-error">No slot fits between these times.</p>
                   )}
                 </div>
               );
@@ -216,47 +263,43 @@ export function SettingsPage() {
           </div>
         </section>
 
-        <section className="settings-section">
-          <div className="section-intro">
+        <section className="step">
+          <header className="step-header">
             <h2>Holidays</h2>
-            <p>Single dates when you are closed. Nobody can book on them.</p>
+            <span className="step-hint">Single dates when you are closed</span>
+          </header>
+          <div className="holiday-add">
+            <input
+              type="date"
+              aria-label="Holiday date"
+              value={newHoliday}
+              min={todayInBusinessTime()}
+              onChange={(event) => setNewHoliday(event.target.value)}
+            />
+            <button type="button" className="button" disabled={!newHoliday} onClick={addHoliday}>
+              <Plus size={16} aria-hidden />
+              Add holiday
+            </button>
           </div>
-          <div>
-            <div className="holiday-add">
-              <label className="inline-field">
-                Date
-                <input
-                  type="date"
-                  value={newHoliday}
-                  min={todayInBusinessTime()}
-                  onChange={(event) => setNewHoliday(event.target.value)}
-                />
-              </label>
-              <button type="button" className="button" disabled={!newHoliday} onClick={addHoliday}>
-                <Plus size={16} aria-hidden />
-                Add holiday
-              </button>
-            </div>
 
-            {settings.holidays.length === 0 ? (
-              <p className="muted">No holidays added.</p>
-            ) : (
-              <ul className="chip-list">
-                {settings.holidays.map((date) => (
-                  <li key={date} className="chip">
-                    {formatDateString(date)}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${formatDateString(date)}`}
-                      onClick={() => removeHoliday(date)}
-                    >
-                      <X size={14} aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {settings.holidays.length === 0 ? (
+            <p className="muted">No holidays added.</p>
+          ) : (
+            <ul className="chip-list">
+              {settings.holidays.map((date) => (
+                <li key={date} className="chip rise-in">
+                  {formatDateString(date)}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${formatDateString(date)}`}
+                    onClick={() => removeHoliday(date)}
+                  >
+                    <X size={14} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {error && (
@@ -272,10 +315,10 @@ export function SettingsPage() {
           </Alert>
         )}
 
-        <div className="save-bar">
+        <div className={isDirty ? 'save-bar is-dirty' : 'save-bar'}>
           {notice ? (
             <span className="save-status saved" role="status">
-              <CircleCheck size={17} aria-hidden />
+              <CircleCheck size={17} className="pop" aria-hidden />
               {notice}
             </span>
           ) : (
@@ -293,7 +336,7 @@ export function SettingsPage() {
             {isSaving ? 'Saving…' : 'Save settings'}
           </button>
         </div>
-      </form>
-    </>
+      </div>
+    </form>
   );
 }
