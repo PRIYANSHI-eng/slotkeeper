@@ -77,3 +77,58 @@ export function formatDateString(date: string): string {
 export function todayInBusinessTime(now: Date = new Date()): string {
   return isoDateFormatter.format(now);
 }
+
+/** The business-time date ("YYYY-MM-DD") of an exact moment. */
+export function toBusinessDate(isoDateTime: string): string {
+  return isoDateFormatter.format(new Date(isoDateTime));
+}
+
+/** "2026-12-14" -> "Monday, 14 December" */
+export function formatDayHeading(date: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${date}T00:00:00.000Z`));
+}
+
+export type DayPart = 'morning' | 'afternoon' | 'evening';
+
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: BUSINESS_TIME_ZONE,
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Which part of the day a moment falls in, in business time. Used to group slots. */
+export function getDayPart(isoDateTime: string): DayPart {
+  const hour = Number(hourFormatter.format(new Date(isoDateTime)));
+
+  if (hour < 12) return 'morning';
+  if (hour < 17) return 'afternoon';
+  return 'evening';
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** "Today", "Tomorrow" or "Yesterday" when the date is that close, otherwise null. */
+export function relativeDayLabel(date: string, today: string): string | null {
+  const daysApart = Math.round(
+    (Date.parse(`${date}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / MS_PER_DAY,
+  );
+
+  if (daysApart === 0) return 'Today';
+  if (daysApart === 1) return 'Tomorrow';
+  if (daysApart === -1) return 'Yesterday';
+  return null;
+}
+
+/** "Asha Verma" -> "AV", "Rohan" -> "R". Shown in the round avatar. */
+export function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words[words.length - 1][0] ?? '') : '';
+
+  return (first + last).toUpperCase();
+}
