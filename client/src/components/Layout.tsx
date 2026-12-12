@@ -1,5 +1,4 @@
 import {
-  CalendarCheck,
   CalendarPlus,
   LayoutDashboard,
   LogIn,
@@ -33,9 +32,7 @@ export function Layout() {
       <header className="header">
         <div className="container header-inner">
           <NavLink to="/" className="brand">
-            <span className="brand-mark">
-              <CalendarCheck size={19} aria-hidden />
-            </span>
+            <span className="brand-mark" aria-hidden />
             SlotKeeper
           </NavLink>
 

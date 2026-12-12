@@ -49,7 +49,7 @@ export function SlotGrid({ day, selectedStartTime, onSelect }: SlotGridProps) {
     <>
       <div className="slot-summary">
         <span>
-          {freeCount} free {freeCount === 1 ? 'slot' : 'slots'} · {day.slotMinutes} minutes each
+          {freeCount} free {freeCount === 1 ? 'slot' : 'slots'}, {day.slotMinutes} minutes each
         </span>
         <ul className="legend" aria-hidden>
           <li>

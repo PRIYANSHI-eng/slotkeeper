@@ -1,5 +1,5 @@
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/plus-jakarta-sans';
+// One variable font file with two axes: weight and width.
+import '@fontsource-variable/archivo/wdth.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
