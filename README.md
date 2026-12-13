@@ -6,6 +6,13 @@ and TypeScript.
 Customers pick a free time slot and book it without creating an account. The owner logs in to
 see the day's appointments and to set opening hours, slot length and holidays.
 
+**Live demo:** https://slotkeeper-jjuw.onrender.com
+
+The demo runs on a free plan that sleeps when nobody is using it, so the first visit can take
+about a minute to open. It has sample appointments, and anything booked there is real demo
+data. The owner login for the demo is shared with reviewers separately, not in this
+repository.
+
 ![Booking page](docs/screenshots/01-booking-page.png)
 
 ## Contents
@@ -239,8 +246,9 @@ Other commands (run from the project root):
 
 ### Hosted demo (one server for everything)
 
-For the hosted demo the API also serves the built React app, so the whole application runs
-as one web service at one address:
+The live demo is at https://slotkeeper-jjuw.onrender.com. There the API also serves the
+built React app, so the whole application runs as one web service at one address, with a
+MongoDB Atlas free cluster as the database:
 
 - `npm run build` builds the server into `server/dist` and the website into `client/dist`.
 - With `SERVE_CLIENT=true` the Express app sends the files in `client/dist`, and answers any
@@ -473,6 +481,9 @@ build on every pull request.
 - The calendar link is for Google Calendar only (no `.ics` file for other calendars).
 - "Remember my details" keeps the name and number unencrypted in that browser.
 - No rate limiting on login or booking, and no limit on bookings per phone number.
+- The live demo is on a free host: it sleeps after about 15 minutes without visitors and
+  takes about a minute to wake up. It is one shared database, so visitors see each other's
+  test bookings.
 - The owner's token is kept in `localStorage` (simple, but readable by any script on the page)
   and cannot be revoked before it expires (8 hours).
 - The dashboard list is capped at 200 appointments and has no pagination; search and the
@@ -492,7 +503,7 @@ build on every pull request.
 3. Several staff members or services, each with its own calendar.
 4. Tests for the remaining page components and an automated browser test in CI.
 5. Token in an `httpOnly` cookie with refresh, and a change-password screen.
-6. Deploy a live demo (API + MongoDB Atlas + static frontend).
+6. A paid or always-on host for the demo, so the first visit does not have to wait.
 
 ## AI development experience (Code0)
 
