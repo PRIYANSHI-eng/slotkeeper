@@ -13,7 +13,15 @@
     "test": "npm run test -w server && npm run test -w client",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "seed": "npm run seed -w server",
+    "seed:demo": "npm run seed -w server -- --demo",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

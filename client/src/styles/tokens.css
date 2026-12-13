@@ -1,0 +1,139 @@
+/*
+ * Design tokens: every colour, font, radius and shadow used in the app.
+ * Components only use these variables, so the dark theme is just a second
+ * set of values for the same names.
+ *
+ * The palette has three jobs:
+ *   cobalt   - the brand colour: the stage, links, the main button
+ *   marigold - only ever means "the time you chose"
+ *   greys    - everything else
+ */
+:root {
+  color-scheme: light;
+
+  /* One typeface for everything. Headings and big numbers use its wide cut. */
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --wide: 125%;
+
+  /* Surfaces */
+  --bg: #f1f3f7;
+  --surface: #ffffff;
+  --surface-2: #e9ecf2;
+  --border: #dde1e9;
+  --border-strong: #c3c9d6;
+
+  /* Text */
+  --text: #151821;
+  --text-muted: #555d6e;
+  --text-faint: #8a91a1;
+
+  /* Brand */
+  --primary: #2337d6;
+  --primary-hover: #1a2bb5;
+  --primary-soft: #e4e8ff;
+  --primary-ink: #1a2aa8;
+  --on-primary: #ffffff;
+  --accent: #7a5200;
+  --accent-soft: #fff1cf;
+
+  /* The chosen date and time */
+  --selected: #ffb31a;
+  --on-selected: #151821;
+
+  /* The coloured panel that holds the 3D dial */
+  --stage: #2337d6;
+  --on-stage: #ffffff;
+  --stage-muted: #ccd3ff;
+
+  /* The dial reads these from the page (see three/dayDial.ts). Plain hex only. */
+  --dial-face: #ffffff;
+  --dial-edge: #c5cdf6;
+  --dial-ink: #151821;
+  --dial-free: #2337d6;
+  --dial-taken: #d3d8e4;
+  --dial-selected: #ffb31a;
+
+  /* Feedback */
+  --danger: #b3261e;
+  --danger-soft: #fceceb;
+  --danger-border: #f0b7b2;
+  --success: #17703f;
+  --success-soft: #e2f4e9;
+  --success-border: #b3dfc4;
+  --info: #1f4fb5;
+  --info-soft: #e3ecfc;
+
+  --ring: rgb(35 55 214 / 35%);
+
+  --shadow-sm: 0 1px 2px rgb(21 24 33 / 6%);
+  --shadow-md: 0 1px 2px rgb(21 24 33 / 5%);
+  --shadow-lg: 0 4px 8px rgb(21 24 33 / 6%), 0 20px 48px rgb(21 24 33 / 16%);
+  /* A card under the mouse */
+  --shadow-hover: 0 2px 4px rgb(21 24 33 / 5%), 0 10px 24px rgb(21 24 33 / 10%);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* How things move. Arriving: fast, then a gentle stop. Travelling: gentle at both ends. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --header-height: 4rem;
+  --tabbar-height: 0rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d1017;
+  --surface: #151924;
+  --surface-2: #1d2230;
+  --border: #262c3b;
+  --border-strong: #3a4256;
+
+  --text: #eef1f7;
+  --text-muted: #a4acbe;
+  --text-faint: #6f778a;
+
+  --primary: #93a4ff;
+  --primary-hover: #b0bdff;
+  --primary-soft: #1c2452;
+  --primary-ink: #c0caff;
+  --on-primary: #0d1017;
+  --accent: #ffc552;
+  --accent-soft: #3a2c08;
+
+  --stage: #161d63;
+  --stage-muted: #aeb8f0;
+
+  --dial-face: #e3e7f7;
+  --dial-edge: #8c97d8;
+  --dial-free: #3247e6;
+  --dial-taken: #bcc3d8;
+
+  --danger: #ff8f85;
+  --danger-soft: #371917;
+  --danger-border: #6a2c27;
+  --success: #74d9a0;
+  --success-soft: #13301f;
+  --success-border: #24523a;
+  --info: #93bbff;
+  --info-soft: #17263f;
+
+  --ring: rgb(147 164 255 / 50%);
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 30%), 0 20px 48px rgb(0 0 0 / 50%);
+  --shadow-hover: 0 2px 4px rgb(0 0 0 / 30%), 0 10px 24px rgb(0 0 0 / 40%);
+}
+
+/* On phones the navigation becomes a bar at the bottom of the screen. */
+@media (max-width: 720px) {
+  :root {
+    --tabbar-height: 4rem;
+  }
+}

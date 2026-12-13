@@ -1,0 +1,602 @@
+/* The customer pages: booking flow, confirmation, "My booking". */
+
+/* ---------- Two halves: the stage with the dial, and the steps ---------- */
+.booking {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .booking {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+
+  /* The stage stays in view and is as tall as the window while the steps scroll. */
+  .stage {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    height: calc(100dvh - var(--header-height) - 3rem);
+    min-height: 34rem;
+    max-height: 50rem;
+  }
+}
+
+/* ---------- The stage: one block of colour that holds the 3D dial ---------- */
+.stage {
+  display: grid;
+  /* Text at the top, text at the bottom, and the dial takes what is left. */
+  grid-template-rows: auto minmax(17rem, 1fr) auto;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--stage);
+  color: var(--on-stage);
+  /* Lets the text inside be sized from the stage's own width (the cqi unit below). */
+  container-type: inline-size;
+}
+
+.stage-top {
+  padding: 1.75rem 2rem 0;
+}
+
+.stage-business,
+.stage-date,
+.stage-note {
+  font-weight: 550;
+  color: var(--stage-muted);
+}
+
+.stage-top h1 {
+  margin-top: 0.2rem;
+}
+
+.stage-readout {
+  padding: 0 2rem 1.75rem;
+}
+
+/* The chosen time, as large as the stage allows: 1cqi is 1% of the stage's width. */
+.stage-time {
+  font-size: clamp(2.75rem, 19cqi, 6rem);
+  font-weight: 750;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.stage-time small {
+  font-size: 0.36em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+/* "Pick a time" is longer than a time, so it is set smaller to fit on one line. */
+.stage-time.is-prompt {
+  font-size: clamp(2rem, 11.5cqi, 3.75rem);
+  line-height: 1.2;
+}
+
+.stage-note {
+  margin-top: 0.35rem;
+}
+
+/* The canvas fills its box; three.js is told the box's size (see dayDial.ts). */
+.dial {
+  position: relative;
+  min-height: 0;
+}
+
+.dial canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* A tap on a peg should not also zoom the page. */
+  touch-action: manipulation;
+}
+
+/* ---------- The steps ---------- */
+.steps-intro {
+  max-width: 34rem;
+  padding-top: 0.5rem;
+  color: var(--text-muted);
+}
+
+.step {
+  padding: 1.75rem 0;
+}
+
+.step + .step {
+  border-top: 1px solid var(--border);
+}
+
+.step-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.step-header h2 {
+  font-size: 1.25rem;
+  font-stretch: var(--wide);
+}
+
+.step-hint {
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ---------- Date picker: two weeks laid out like a calendar ---------- */
+.date-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.date-chip {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 0.6rem 0.15rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+
+/* A ring drawn inside the button, so nothing moves when it appears. */
+.date-chip:hover:not(:disabled),
+.slot:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.date-chip-weekday,
+.date-chip-month {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.date-chip-day {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Marigold always means "this is what you chose", here and on the dial. */
+.date-chip.selected,
+.date-chip.selected:hover,
+.slot.selected,
+.slot.selected:hover {
+  background: var(--selected);
+  color: var(--on-selected);
+  box-shadow: none;
+}
+
+.date-chip.selected span {
+  color: inherit;
+}
+
+.date-chip:disabled {
+  background: none;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.date-chip:disabled span {
+  color: inherit;
+}
+
+/* ---------- Time slots ---------- */
+.slot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.legend-dot.selected {
+  background: var(--selected);
+}
+
+.legend-dot.taken {
+  background: var(--border-strong);
+}
+
+.slot-group + .slot-group {
+  margin-top: 1.25rem;
+}
+
+.slot-group-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.slot-group-header svg {
+  color: var(--text-faint);
+}
+
+.slot-group-count {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.4rem;
+}
+
+.slot {
+  min-height: 2.9rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s,
+    background-color 0.15s,
+    transform 0.05s;
+}
+
+.slot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.slot:disabled {
+  background: none;
+  color: var(--text-faint);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.slot-skeleton {
+  height: 2.9rem;
+}
+
+/* ---------- Confirmation: one card that opens ---------- */
+.pass {
+  max-width: 58rem;
+  margin: 1rem auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  /* Lets the type inside be sized from the card's own width (the cqi unit below). */
+  container-type: inline-size;
+}
+
+/* The face: when the visit is. Text on the left, the dial on the right. */
+.pass-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'headline dial'
+    'when dial';
+  min-height: 25rem;
+  background: var(--stage);
+  color: var(--on-stage);
+}
+
+.pass-headline {
+  grid-area: headline;
+  padding: 2.25rem 0 0 2.5rem;
+}
+
+.pass-headline h1 {
+  margin-top: 0.2rem;
+  /* Sized from the card's width so the two words stay on one line. */
+  font-size: clamp(1.5rem, 4cqi, 2.25rem);
+  white-space: nowrap;
+  /* It receives focus from the code so screen readers announce it; it is not a control. */
+  outline: none;
+}
+
+.pass-face .dial {
+  grid-area: dial;
+}
+
+.pass-when {
+  grid-area: when;
+  align-self: end;
+  padding: 0 0 2.25rem 2.5rem;
+}
+
+.pass-business,
+.pass-date,
+.pass-length {
+  font-weight: 550;
+  color: var(--stage-muted);
+}
+
+.pass-time {
+  font-size: clamp(3rem, 10cqi, 5.75rem);
+  font-weight: 750;
+  font-stretch: var(--wide);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.pass-time small {
+  font-size: 0.36em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.pass-length {
+  margin-top: 0.35rem;
+}
+
+/*
+ * The lower part opens after the face has appeared. A grid row can be
+ * animated from 0fr (no height) to 1fr (its full height), which a plain
+ * "height: auto" cannot.
+ */
+.pass-fold {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: pass-open 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards;
+}
+
+@keyframes pass-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+/* Two half-round notches where the card "tears", like an appointment slip. */
+.pass-fold::before,
+.pass-fold::after {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  z-index: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.pass-fold::before {
+  left: -0.75rem;
+}
+
+.pass-fold::after {
+  right: -0.75rem;
+}
+
+.pass-body {
+  min-height: 0;
+  overflow: hidden;
+  border-top: 2px dashed var(--stage);
+}
+
+.pass-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'details code'
+    'help code';
+  gap: 1.25rem 2.5rem;
+  padding: 2rem 2.5rem;
+}
+
+/* Small grey label above, the value below it in stronger type. */
+.pass-details {
+  grid-area: details;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+}
+
+.pass-details dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.pass-details dd {
+  font-size: 1.125rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.pass-help {
+  grid-area: help;
+  align-self: end;
+  max-width: 26rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+/* Yellow means "yours" everywhere in the app: here, the code only you have. */
+.pass-code {
+  grid-area: code;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.4rem;
+  min-width: 16rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.pass-code-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1.25rem 2.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* "Book another" is the least likely next step, so it sits apart at the far end. */
+.pass-actions .ghost {
+  margin-left: auto;
+}
+
+/* Narrow screens: everything in one column, the dial between the heading and the time. */
+@media (max-width: 760px) {
+  .pass {
+    margin-top: 0;
+  }
+
+  .pass-face {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'headline'
+      'dial'
+      'when';
+    grid-template-rows: auto 14rem auto;
+    min-height: 0;
+  }
+
+  .pass-headline {
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  /* On the narrowest phones the heading may need two lines. */
+  .pass-headline h1 {
+    white-space: normal;
+  }
+
+  .pass-when {
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .pass-time {
+    font-size: clamp(2.75rem, 17cqi, 4.5rem);
+  }
+
+  .pass-info {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'details'
+      'code'
+      'help';
+    padding: 1.5rem;
+  }
+
+  .pass-code {
+    min-width: 0;
+  }
+
+  /* Each action gets the full width, so it is easy to tap. */
+  .pass-actions {
+    flex-direction: column;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .pass-actions .ghost {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 560px) {
+  /* A shorter stage, so the first step is on the first screen. */
+  .stage {
+    grid-template-rows: auto 13.5rem auto;
+  }
+
+  .stage-top {
+    padding: 1.25rem 1.25rem 0;
+  }
+
+  .stage-top h1 {
+    font-size: 1.5rem;
+  }
+
+  .stage-time {
+    font-size: clamp(2.5rem, 16cqi, 4rem);
+  }
+
+  .stage-time.is-prompt {
+    font-size: clamp(1.75rem, 10cqi, 2.5rem);
+  }
+
+  .stage-readout {
+    padding: 0 1.25rem 1.25rem;
+  }
+}
+
+/* Seven date buttons must fit across a phone, so everything gets a little smaller. */
+@media (max-width: 480px) {
+  .date-picker {
+    gap: 0.25rem;
+  }
+
+  .date-chip {
+    padding: 0.5rem 0;
+  }
+
+  .date-chip-weekday,
+  .date-chip-month {
+    font-size: 0.66rem;
+  }
+
+  .date-chip-day {
+    font-size: 1.2rem;
+  }
+
+  /* The chosen date and time are already shown on the stage. */
+  .step-hint {
+    display: none;
+  }
+}
