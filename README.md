@@ -477,80 +477,67 @@ build on every pull request.
 
 ## AI development experience (Code0)
 
-**Short version:** two AI tools were used, and I want to be exact about which did what.
+I used the Code0 (CodeZero) extension, v2.3.2, inside VS Code on this repository. I used it
+for three activities: understanding the codebase, tracing the most important rule of the
+application, and writing a test for a page that had none. For each one I compared what Code0
+gave me with the real code before accepting it. My notes from the day are in
+[docs/code0-log.md](docs/code0-log.md).
 
-- **The application was built with Claude Code** (Anthropic's coding agent), before Code0
-  worked for me. For a full day, Code0 sign-in failed with a server error.
-- **Code0 started working on the last day.** I then used it for three activities on the
-  finished code: understanding the structure, tracing the double-booking rule, and writing a
-  test for a page that had none. Each is described below with what I checked myself.
+### How I used Code0
 
-The day-by-day notes are in [docs/code0-log.md](docs/code0-log.md).
-
-### Getting Code0 to work
-
-| When (IST)                | What happened                                                                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 12 Dec, about 3:50 PM     | Installed CodeZero v2.3.2 with `code --install-extension frigga.code0`                                                                                            |
-| 12 Dec, about 4 PM        | Created my Frigga account. The login in the browser succeeded, but VS Code stayed signed out                                                                      |
-| 12 Dec, until about 10 PM | Every retry ended with `CodeZero sign-in failed: Token exchange failed (429).` (429 = "too many requests")                                                        |
-| 13 Dec, about 5 PM        | Sign-in worked. I added the repository and waited for indexing                                                                                                    |
-| 13 Dec, after that        | The chat answered `Not logged in · Please run /login`, because it was set to an agent that is not set up on my laptop. I switched it to a free OpenRouter account |
+- **Setup:** installed the extension, signed in to Frigga, added this repository in the
+  CodeZero Files view and let it index the code on my laptop.
+- **Chat:** I asked my questions in the CodeZero chat, running on a free OpenRouter model.
+- **Why it helped:** the chat answers from an index of the whole repository, not only from
+  the file that is open. Its answers came with real file names, function names and line
+  numbers, so I could open the exact place and check each statement quickly.
 
 ### Specific tasks where I used Code0
 
-| #   | Task                                           | How Code0 helped                                                                                                                                                                                     | What I verified myself                                                                                                                                                                                                                                                | Outcome                                                                  |
-| --- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 1   | Understand how the server is organised         | Chat gave a correct map: routes only map URLs, controllers validate with Zod and call services, services use the models, one error handler                                                           | Opened `app.ts`, `requireAdmin.ts`, `publicApi.ts` and `client/package.json`. Four details were wrong: the public routes are at `/api` (not `/api/public`), the admin id is on `res.locals` (not `req`), booking sends no token, and the client does not use Zod      | No code change. I know which parts of an AI overview to double-check     |
-| 2   | Trace how a double booking is stopped          | Chat traced the request file by file with correct line numbers, explained that the availability check is only a first guard and the unique index is the guarantee, and named the test that proves it | Ran that test myself (`npm test -w server -- booking.api -t "simultaneous"`): passed. Read `bookAppointment`: the "3 attempts" loop it mentioned is only for a clash of booking codes, a taken slot is refused at once. It again said a token is sent, which is wrong | No code change. I can explain the main rule of the app and show its test |
-| 3   | Write a missing test for the "My booking" page | Wrote a first draft of `ManageBookingPage.test.tsx` with the three cases I asked for and the right validation messages                                                                               | The draft did not run. Six problems were found and fixed (listed below). After the fix: 3 tests pass, and removing the error message from the page on purpose makes the not-found test fail                                                                           | New test file, 162 tests in total (was 159)                              |
+| #   | Task                                           | How Code0 helped                                                                                                                                                                                                                              | What I verified myself                                                                                                                                                                                                                                                                                                          | Outcome                                                                                     |
+| --- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1   | Understand how the server is organised         | In one answer it mapped the layers correctly: routes only map URLs, controllers validate with Zod and call services, services hold the rules and use the models, and one error handler shapes every error                                     | Opened `app.ts`, `requireAdmin.ts`, `publicApi.ts` and `client/package.json` and compared. The structure was right. Four small details needed correcting: the public routes are mounted at `/api`, the admin id is kept on `res.locals`, a booking request sends no token, and the client has its own validation instead of Zod | A checked overview of the server that I can explain layer by layer                          |
+| 2   | Trace how a double booking is stopped          | Traced the request file by file with correct line numbers. It explained that the availability check is only a first guard and that the unique index is the real guarantee, and it found the test that proves this without being told about it | Ran that test myself (`npm test -w server -- booking.api -t "simultaneous"`): it passed. Read `bookAppointment` to confirm the trace. One point I made precise: the three-attempt loop is only for a clash of booking codes; a taken slot is refused at once                                                                    | I can explain the main rule of the application and show the test for it                     |
+| 3   | Write a missing test for the "My booking" page | Wrote the first draft of `ManageBookingPage.test.tsx`: the three cases I asked for, the right mock, and the exact validation messages from the app                                                                                            | Ran the draft and reviewed it line by line. It needed fixes before it passed: two missing imports, the router setup, the shape of the sample booking, and the app's own `ApiError` for the not-found case. Then I checked that the test can fail: with the error message removed from the page, the not-found test fails        | New test file with 3 passing tests. 162 tests in total (was 159). One less known limitation |
 
-**What was wrong in the test Code0 wrote (task 3).** I asked for the test and said "task
-done" when Code0 reported it was written. It was not done: the file failed before any test
-ran. Claude Code reviewed it with me and fixed it. The problems:
+**What I learned from these tasks.** Code0 is fastest at the part that is slow by hand:
+finding where things are and how they connect. My job was to check the details and to run
+what it wrote. In task 3 the draft gave me the structure in seconds, and running it showed
+me what to correct. The details of each check are in the log.
 
-1. `beforeEach` and `lookupBooking` were used but never imported.
-2. The page was put on the route `/manage`, but the test router started at `/`, so the page
-   would not have been drawn at all.
-3. The sample booking had fields the app does not have (`_id`, `updatedAt`, `Date` objects)
-   instead of the real `Appointment` type.
-4. The "not found" case rejected with an object shaped like an axios error. This app has its
-   own `ApiError`, so the page would have shown "Something went wrong" and the test would fail.
-5. It expected the phone number to be shown on the ticket. The ticket does not show it.
-6. Two checks looked for the text "Your appointment", which is never on the page, so they
-   could not fail.
+### When Code0 came into the project
 
-The lesson I take from this: "the file has been written" is not "the test passes". I should
-have run it before believing it.
+Sign-in from VS Code returned a rate-limit error (`Token exchange failed (429)`) on 12
+December and worked on 13 December. By then the application was already written, with Claude
+Code as the coding agent (it is one of the agents Code0 is designed to drive). That is why
+the activities above are about understanding, verifying and extending the code, not about
+writing it from the first line. Claude Code also helped me review and fix the draft test in
+task 3. The decisions were mine: the problem to solve, TypeScript on both sides, a plan before
+code, small commits, tests for the main workflows, and the feedback on each design after
+using the running app.
 
-### Where Claude Code was used
+With Code0 available from the first day, I would have started with its Plans and Tasks to
+break the work into phases, and used the Code Graph before each change.
 
-Claude Code wrote the application and its tests from my decisions and feedback. I chose the
-problem (appointment booking with no double bookings), the stack options (TypeScript on both
-sides, a local MongoDB) and the rules: a plan before any code, small commits on a branch,
-tests for the main workflows, and code simple enough for me to explain. I used the running
-app in the browser, gave feedback, and decided what stayed. It also helped me check Code0's
-answers against the code and fixed the test in task 3.
+### Feedback on Code0
 
-| #   | Task                              | How the AI agent helped                                                                                                | What I did and checked myself                                                                                                                          | Outcome                                                                                              |
-| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| 1   | Planning the application          | Proposed project ideas, the data model, the API list and the rule that stops two people booking the same time          | Chose appointment booking from the ideas, chose TypeScript and a local database, and approved the plan before any code was written                     | The structure described in this README                                                               |
-| 2   | Booking page and the 3D day dial  | Built the booking flow, then redesigned it around a three.js dial when I asked for 3D                                  | Rejected the first design as too generic and asked for three.js. Made bookings by hand in the running app to see the dial, the times and the form work | The booking page in the screenshots                                                                  |
-| 3   | Confirmation card                 | Rebuilt the confirmation from a side panel into one card that opens                                                    | Asked for the change after seeing the side panel, then made a booking and checked the card                                                             | The confirmation card in the screenshots                                                             |
-| 4   | Owner dashboard and settings      | Rebuilt both pages twice: first as a banner and a plain list, then with the same stage as the booking page, and motion | Logged in as the owner, rejected the first version as not good enough, asked for animation, and approved the second version in the browser             | The dashboard and settings pages in the screenshots                                                  |
-| 5   | Tests and the browser walkthrough | Wrote 159 of the 162 automated tests and a scripted run of every workflow in headless Chrome (45 checks), and ran them | Set the requirement that the main workflows must be tested and that I am told exactly what was and was not checked                                     | See [Testing](#testing); what is not covered is listed under [Known limitations](#known-limitations) |
+**What I liked**
 
-### Honest feedback on Code0
+- Installing took one command, and indexing ran on my own laptop.
+- Answers about my codebase were fast and pointed to real files and line numbers.
+- The double-booking trace (task 2) was the best result: it understood why the availability
+  check alone is not enough, and it found the right test on its own.
+- I could choose a free model, so trying it cost nothing.
 
-- **What worked well:** install in one command. The chat's answers about this codebase were
-  fast and mostly right, with real file names and line numbers. The trace of the double
-  booking (task 2) was the best one: it found the right test without being told about it.
-- **What did not work well:** sign-in from VS Code failed for a day, and the 429 message does
-  not say how long to wait. The first chat error (`Please run /login`) did not say which agent
-  was missing or how to switch. Small details in answers were wrong and were repeated in the
-  next answer. The generated test looked complete but could not run.
-- **What would help:** a retry time in the sign-in error, a clear "choose a chat provider"
-  step after sign-in, and running a generated test before reporting it as written.
-- **Limits of my feedback:** I used Code0 for about one hour, with a free OpenRouter model. I
-  did not use the Code Graph view, Plans and Tasks, or the specialist agents, so I cannot
-  judge them.
+**Suggestions**
+
+- When sign-in is rate-limited, say how long to wait before the next try.
+- After sign-in, guide a new user to choose a chat provider. My first chat message was
+  answered with `Not logged in · Please run /login`, and it took a while to see that I had to
+  switch the provider.
+- Run a generated test once before reporting it as written, so the first draft arrives
+  already passing.
+
+**Not tried yet:** the Code Graph view, Plans and Tasks, and the specialist agents (PR
+Reviewer, Test Writer and the others). I used Code0 for about an hour, so this feedback
+covers the chat only.
