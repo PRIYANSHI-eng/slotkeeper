@@ -237,6 +237,24 @@ Other commands (run from the project root):
 | `npm run format`      | formats the code with Prettier                   |
 | `docker compose down` | stops MongoDB (data is kept)                     |
 
+### Hosted demo (one server for everything)
+
+For the hosted demo the API also serves the built React app, so the whole application runs
+as one web service at one address:
+
+- `npm run build` builds the server into `server/dist` and the website into `client/dist`.
+- With `SERVE_CLIENT=true` the Express app sends the files in `client/dist`, and answers any
+  page address (for example `/manage`) with `index.html` so React Router can show the page.
+  Addresses under `/api` are not affected.
+- [`render.yaml`](render.yaml) holds the settings for [Render](https://render.com)'s free
+  plan: the build command, the start command (it creates the owner account and sample data
+  if the database is empty, then starts the server) and the names of the environment
+  variables. The database address and the owner login are typed in on the host and are not
+  stored in this repository.
+
+In development nothing changes: Vite serves the website on port 5173 and passes `/api` calls
+to the API on port 4000.
+
 ## API reference
 
 All responses are JSON. Errors always look like this:
@@ -277,18 +295,19 @@ The API tests need MongoDB running. They use their own database, `slotkeeper_tes
 emptied before every test; the development database is never touched (the test helper refuses
 to run on a database whose name does not end in `_test`).
 
-**162 automated tests: 71 server, 91 client.**
+**166 automated tests: 75 server, 91 client.**
 
-| File                                          | Kind      | What it checks                                                                                                                    |
-| --------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `server/tests/time.test.ts`                   | unit      | IST <-> UTC conversion, date and time validation                                                                                  |
-| `server/tests/slots.test.ts`                  | unit      | slot generation, closed days, holidays, overlaps, past slots, booking window                                                      |
-| `server/tests/booking.api.test.ts`            | API + DB  | slots, booking, validation, **5 simultaneous bookings -> exactly 1 succeeds**, lookup, cancel, slot freed again                   |
-| `server/tests/admin.api.test.ts`              | API + DB  | login, token required, list and filters, status rules, settings validation                                                        |
-| `client/src/utils/*.test.ts`                  | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details                       |
-| `client/src/three/dialMath.test.ts`           | unit      | where a time sits on the clock face, 12- or 24-hour face, peg size, smoothing, shortest turn                                      |
-| `client/src/components/*.test.tsx`            | component | `SlotGrid`, `BookingForm` and `ConfirmationCard` behave correctly when used like a person would                                   |
-| `client/src/pages/ManageBookingPage.test.tsx` | page      | "My booking": errors for an empty form, a found booking is shown, the not-found message (first draft written by Code0, see below) |
+| File                                          | Kind      | What it checks                                                                                                                      |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `server/tests/time.test.ts`                   | unit      | IST <-> UTC conversion, date and time validation                                                                                    |
+| `server/tests/slots.test.ts`                  | unit      | slot generation, closed days, holidays, overlaps, past slots, booking window                                                        |
+| `server/tests/booking.api.test.ts`            | API + DB  | slots, booking, validation, **5 simultaneous bookings -> exactly 1 succeeds**, lookup, cancel, slot freed again                     |
+| `server/tests/admin.api.test.ts`              | API + DB  | login, token required, list and filters, status rules, settings validation                                                          |
+| `server/tests/serveClient.test.ts`            | API       | hosted demo: the API also sends the built website, page addresses get `index.html`, unknown `/api` addresses still get the JSON 404 |
+| `client/src/utils/*.test.ts`                  | unit      | form validation, date formatting in IST, dashboard search and grouping by day, calendar link, saved details                         |
+| `client/src/three/dialMath.test.ts`           | unit      | where a time sits on the clock face, 12- or 24-hour face, peg size, smoothing, shortest turn                                        |
+| `client/src/components/*.test.tsx`            | component | `SlotGrid`, `BookingForm` and `ConfirmationCard` behave correctly when used like a person would                                     |
+| `client/src/pages/ManageBookingPage.test.tsx` | page      | "My booking": errors for an empty form, a found booking is shown, the not-found message (first draft written by Code0, see below)   |
 
 **Browser testing.** Every workflow was also walked through in a real browser (headless
 Chrome driven by a script) against the running app, 45 checks in total: the 3D dial (it is
