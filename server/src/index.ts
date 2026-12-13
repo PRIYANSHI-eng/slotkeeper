@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { createApp } from './app';
 import { connectDb, disconnectDb } from './config/db';
 import { env } from './config/env';
@@ -6,7 +7,10 @@ async function start() {
   await connectDb(env.MONGODB_URI);
   console.log('Connected to MongoDB');
 
-  const server = createApp().listen(env.PORT, () => {
+  // From server/dist (or server/src) the built website is at client/dist.
+  const clientDir = env.SERVE_CLIENT ? path.resolve(__dirname, '../../client/dist') : undefined;
+
+  const server = createApp({ clientDir }).listen(env.PORT, () => {
     console.log(`API running at http://localhost:${env.PORT}`);
   });
 

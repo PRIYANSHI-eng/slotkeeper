@@ -12,6 +12,11 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  // "true" on the hosted demo: the API also serves the built React app (see app.ts).
+  SERVE_CLIENT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

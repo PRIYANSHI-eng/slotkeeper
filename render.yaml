@@ -1,0 +1,26 @@
+# Settings for the hosted demo on Render (https://render.com), free plan.
+# One web service runs the API and also serves the built React app.
+services:
+  - type: web
+    name: slotkeeper
+    runtime: node
+    plan: free
+    # Install everything (the build needs TypeScript and Vite), then build both projects.
+    buildCommand: npm ci --include=dev && npm run build
+    # Create the owner account and sample data if the database is empty, then start the API.
+    startCommand: node server/dist/scripts/seed.js --demo && node server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: SERVE_CLIENT
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      # Typed in on the Render dashboard, never stored in this repository.
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
